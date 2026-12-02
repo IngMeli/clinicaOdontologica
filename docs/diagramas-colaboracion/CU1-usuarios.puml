@@ -62,6 +62,12 @@ note right of UI
   Precondición: sesión autenticada (Fortify).
   Permisos: users.view, users.manage,
   roles.view, roles.manage, menu.manage.
+
+  Roles del sistema: administrador, encargado,
+  doctor, secretaría, encargado de farmacia
+  (farmacéutico/a) y paciente. El menú y los
+  permisos efectivos se recalculan al asignar
+  o cambiar el rol del usuario.
 end note
 
 @enduml

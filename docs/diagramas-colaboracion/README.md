@@ -7,6 +7,9 @@ Diagramas UML de colaboración (communication diagrams) elaborados a partir de l
 - **Dominio:** servicios de aplicación (`app/Services`).
 - **Persistencia:** modelos Eloquent sobre PostgreSQL.
 - **Seguridad:** Fortify, Spatie Permission y `AuditLogger`.
+- **Roles:** administrador, encargado, doctor, secretaría, encargado de farmacia (farmacéutico/a) y paciente.
+
+> Los manuales de uso por rol están en [`docs/manuales`](../manuales/README.md).
 
 ## Vista general
 
@@ -31,7 +34,7 @@ Incluye especialidades, doctores y turnos de atención.
 ## CU3 · Gestión de Consulta Odontológica
 
 Actores: Doctor / Secretaría.  
-Incluye cita atendida, consulta, diagnóstico, cierre y odontograma digital.
+Incluye confirmación directa de asistencia o inasistencia desde la agenda, generación automática de la consulta, diagnóstico, cierre y odontograma digital.
 
 ![CU3](CU3-consulta-odontograma.png)
 
@@ -42,31 +45,34 @@ Incluye plan de tratamiento, procedimientos, avances, historial y recetas.
 
 ![CU4](CU4-planes-tratamiento.png)
 
-## CU5 · Gestión de Inventario
+## CU5 · Gestión de Inventario y Farmacia
 
-Actores: Encargado / Secretaría.  
-Incluye productos, proveedores, lotes, compras, ajustes, movimientos y dispensación/venta de farmacia.
+Actores: Encargado / Encargado de farmacia / Secretaría (solo lectura).
+
+Incluye productos, proveedores, lotes, compras, ajustes, movimientos y dispensación/venta de farmacia. La secretaría consulta el módulo pero no vende ni anula ventas.
 
 ![CU5](CU5-inventario-farmacia.png)
 
-## CU6 · Gestión de Pagos QR
+## CU6 · Gestión de Pagos y QR
 
-Actores: Secretaría / Paciente.  
-Incluye pagos de tratamientos, cuotas, ventas de farmacia, pasarela QR simulada y comprobantes/recibos.
+Actores: Secretaría / Encargado de farmacia / Paciente.
+
+Incluye pagos de tratamientos, cuotas, ventas de farmacia, pasarela QR simulada y comprobantes/recibos. El encargado de farmacia solo visualiza y gestiona los pagos generados por ventas de farmacia.
 
 ![CU6](CU6-pagos-qr.png)
 
 ## CU7 · Indicadores de Gestión y Auditoría
 
 Actores: Encargado / Administrador.  
-Incluye panel de indicadores, accesos, intentos de login, visitas y bitácora de acciones.
+Incluye panel de indicadores, accesos, intentos de login, visitas, bitácora de acciones y reporte completo imprimible de auditoría.
 
 ![CU7](CU7-indicadores-auditoria.png)
 
 ## CU8 · Reportes y Estadísticas
 
-Actores: Encargado / Administrador.  
-Incluye reportes por rango de fechas, métricas agregadas y series para gráficos.
+Actores: Administrador / Encargado / Secretaría / Doctor.
+
+Incluye reportes por rango de fechas, métricas agregadas y series para gráficos, con exportación CSV e impresión.
 
 ![CU8](CU8-reportes-estadisticas.png)
 

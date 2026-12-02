@@ -44,6 +44,7 @@ title Diagrama general de colaboración\nSistema de Gestión Odontológica · CU
 
 actor "Administrador /\nEncargado" as ADM
 actor "Secretaría" as SEC
+actor "Encargado de\nfarmacia" as FAR
 actor "Doctor" as DOC
 actor "Paciente" as PAC
 
@@ -53,16 +54,17 @@ control "CU1 · Usuarios\nUserController · RoleController\nMenuItemController �
 control "CU2 · Especialidades\nSpecialtyController\nDoctorScheduleController" as C2
 control "CU3 · Consulta\nAppointmentController\nConsultationController\nOdontogramService" as C3
 control "CU4 · Planes y Recetas\nTreatmentPlanController\nPrescriptionController\nTreatmentPlanManager" as C4
-control "CU5 · Inventario\nInventoryController\nSupplierController\nPharmacySaleController · StockService" as C5
-control "CU6 · Pagos QR\nPaymentController\nPaymentPlanController\nPaymentService" as C6
-control "CU7 · Indicadores\nDashboardController\nAuditController\nDashboardService" as C7
+control "CU5 · Inventario y Farmacia\nInventoryController · SupplierController\nPharmacySaleController · StockService" as C5
+control "CU6 · Pagos y QR\nPaymentController · PaymentPlanController\nPaymentService" as C6
+control "CU7 · Indicadores\nDashboardController · AuditController\nDashboardService" as C7
 control "CU8 · Reportes\nReportController\nReportService" as C8
 
 database "PostgreSQL\nUsuarios, clínica, inventario,\npagos y auditoría" as DB
 
 ADM --> UI : CU1, CU2, CU5, CU6, CU7 y CU8
-SEC --> UI : CU3, CU5 y CU6
-DOC --> UI : CU3 y CU4
+SEC --> UI : CU3, CU5 (lectura), CU6 y CU8
+FAR --> UI : CU5 y CU6 (pagos de farmacia)
+DOC --> UI : CU3, CU4 y CU8
 PAC --> UI : portal del paciente y CU6
 
 UI --> C1 : CU1.1 gestionar usuarios
@@ -88,6 +90,12 @@ note bottom of UI
   Cada módulo valida permisos con Spatie y registra
   las acciones relevantes mediante AuditLogger.
   El detalle de mensajes está en los diagramas CU1–CU8.
+
+  Roles: administrador, encargado, doctor, secretaría,
+  encargado de farmacia y paciente. La secretaría puede
+  consultar farmacia pero no vender; el encargado de
+  farmacia solo opera inventario, ventas y los pagos
+  generados por esas ventas.
 end note
 
 @enduml

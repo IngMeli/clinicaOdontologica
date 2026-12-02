@@ -62,14 +62,23 @@ ADM --> UI : 9: abre auditoría de acciones
 UI --> DC : 10: GET /auditoria
 DC --> LOG : 11: consulta bitácora con filtros
 DC --> ACC : 12: consulta inicios de sesión
-DC ..> UI : 13: muestra tabla de auditoría
-AUD --> LOG : 14: registra acciones del sistema
+DC ..> UI : 13: muestra tablas y resúmenes
+ADM --> UI : 14: solicita imprimir todo
+UI --> DC : 15: GET /auditoria/imprimir
+DC --> LOG : 16: carga el histórico completo
+DC --> ACC : 17: carga accesos e intentos completos
+DC ..> UI : 18: renderiza reporte imprimible
+UI ..> ADM : 19: abre diálogo de impresión / PDF
+AUD --> LOG : 20: registra acciones del sistema
 
 note right of UI
-  La auditoría es transversal: los
-  controladores invocan AuditLogger.
-  Login exitoso/fallido se registra
-  mediante listeners de Fortify.
+  El panel de indicadores está disponible para
+  todos los usuarios internos; la auditoría y su
+  impresión solo para administrador y encargado.
+
+  La auditoría es transversal: los controladores
+  invocan AuditLogger. Login exitoso/fallido se
+  registra mediante listeners de Fortify.
 end note
 
 @enduml

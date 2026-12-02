@@ -38,9 +38,10 @@ skinparam note {
 skinparam nodesep 55
 skinparam ranksep 55
 
-title CU5 · Gestión de Inventario\nLotes, Proveedores, Compras, Ajustes y Dispensación
+title CU5 · Gestión de Inventario y Farmacia\nLotes, Proveedores, Compras, Ajustes y Dispensación
 
-actor "Encargado /\nSecretaría" as USR
+actor "Encargado /\nEncargado de farmacia" as USR
+actor "Secretaría\n(solo lectura)" as SEC
 boundary "Pantalla de Inventario y Farmacia\n/inventario · /ventas-farmacia" as UI
 control "InventoryController\n+ SupplierController\n+ PharmacySaleController" as IC
 control "StockService\n+ PharmacySaleService" as SVC
@@ -49,29 +50,37 @@ database "Product / Supplier" as PRO
 database "Batch / Purchase" as LOT
 database "StockMovement" as MOV
 database "PharmacySale / Dispensation" as FAR
+database "Payment / Receipt\n(tipo farmacia)" as PAY
 database "activity_log" as LOG
 
-USR --> UI : 1: registra producto, proveedor o compra
-UI --> IC : 2: POST /inventario · /proveedores
-IC --> PRO : 3: valida y guarda catálogo
-USR --> UI : 4: registra lote o ajuste de stock
-UI --> IC : 5: POST /inventario/{product}/ajustar
-IC --> SVC : 6: valida stock disponible y lote
-SVC --> LOT : 7: actualiza cantidad del lote
-SVC --> MOV : 8: registra movimiento de entrada/salida
-USR --> UI : 9: dispensa productos o registra venta
-UI --> IC : 10: POST /ventas-farmacia
-IC --> SVC : 11: valida items y descuenta stock
-SVC --> MOV : 12: consume por lotes (FIFO por vencimiento)
-SVC --> FAR : 13: crea venta y dispensación
-IC --> AUD : 14: audita movimientos y venta
-AUD --> LOG : 15: persiste auditoría
-IC ..> UI : 16: confirma la operación
+SEC --> UI : 1: consulta inventario y ventas
+USR --> UI : 2: registra producto, proveedor o compra
+UI --> IC : 3: POST /inventario · /proveedores
+IC --> PRO : 4: valida y guarda catálogo
+USR --> UI : 5: registra lote o ajuste de stock
+UI --> IC : 6: POST /inventario/{product}/ajustar
+IC --> SVC : 7: valida stock disponible y lote
+SVC --> LOT : 8: actualiza cantidad del lote
+SVC --> MOV : 9: registra movimiento de entrada/salida
+USR --> UI : 10: dispensa productos o registra venta
+UI --> IC : 11: POST /ventas-farmacia
+IC --> SVC : 12: valida items y descuenta stock
+SVC --> MOV : 13: consume por lotes (FIFO por vencimiento)
+SVC --> FAR : 14: crea venta y dispensación
+SVC --> PAY : 15: genera pago y recibo si hay paciente
+IC --> AUD : 16: audita movimientos y venta
+AUD --> LOG : 17: persiste auditoría
+IC ..> UI : 18: confirma la operación
 
 note right of UI
-  Los ajustes negativos y ventas bloquean
-  el producto para evitar stock negativo.
-  La anulación restaura lotes y movimientos.
+  El encargado y el encargado de farmacia gestionan
+  inventario. Solo el encargado de farmacia puede
+  registrar ventas y anularlas; la secretaría únicamente
+  consulta el módulo y no ve el botón "Nueva venta".
+
+  Los ajustes negativos y ventas bloquean el producto
+  para evitar stock negativo. La anulación restaura
+  lotes, movimientos, pago y comprobante.
 end note
 
 @enduml

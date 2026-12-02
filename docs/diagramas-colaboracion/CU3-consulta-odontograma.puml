@@ -38,39 +38,51 @@ skinparam note {
 skinparam nodesep 55
 skinparam ranksep 55
 
-title CU3 · Gestión de Consulta Odontológica\nOdontograma Digital
+title CU3 · Gestión de Consulta Odontológica\nAgenda, Asistencia y Odontograma Digital
 
 actor "Doctor /\nSecretaría" as DOC
 boundary "Pantalla de Agenda y Consulta\n/agenda · /consultas" as UI
 control "AppointmentController\n+ ConsultationController" as CC
-control "AppointmentScheduler\n+ OdontogramService" as SVC
+control "AppointmentScheduler\n+ AppointmentConsultationService\n+ OdontogramService" as SVC
 control "AuditLogger" as AUD
 database "Appointment" as APP
 database "Consultation" as CON
 database "OdontogramEntry" as ODO
 database "activity_log" as LOG
 
-DOC --> UI : 1: abre la cita atendida
-UI --> CC : 2: POST /agenda/{appointment}/consulta
-CC --> APP : 3: valida estado y consulta existente
-CC --> CON : 4: crea consulta con código único
-CC ..> UI : 5: muestra ficha y odontograma
-DOC --> UI : 6: registra diagnóstico y notas
-UI --> CC : 7: PUT /consultas/{consultation}
-CC --> CON : 8: guarda cambios de la consulta
-DOC --> UI : 9: marca hallazgo en el odontograma
-UI --> CC : 10: POST /consultas/{id}/odontograma
-CC --> SVC : 11: valida diente, superficie y condición
-SVC --> ODO : 12: registra hallazgo con fecha y usuario
-DOC --> UI : 13: cierra la consulta
-UI --> CC : 14: PATCH /consultas/{id}/cerrar
-CC --> CON : 15: exige diagnóstico y cambia estado
-CC --> AUD : 16: audita los cambios clínicos
-AUD --> LOG : 17: persiste auditoría
+DOC --> UI : 1: abre la agenda semanal o el detalle de la cita
+UI --> CC : 2: GET /agenda?week=...&doctor_id=...&status=...
+CC --> APP : 3: consulta citas de la semana
+CC ..> UI : 4: muestra agenda y acciones rápidas
+DOC --> UI : 5: marca "Asistió" o "No asistió"
+UI --> CC : 6: PATCH /agenda/{appointment}/estado
+CC --> SVC : 7: valida transición programada/confirmada
+SVC --> APP : 8: guarda atendida o no_asistio
+CC --> CON : 9: si asistió, genera la consulta automáticamente
+CC ..> UI : 10: confirma estado y consulta generada
+DOC --> UI : 11: registra diagnóstico y notas
+UI --> CC : 12: PUT /consultas/{consultation}
+CC --> CON : 13: guarda cambios de la consulta
+DOC --> UI : 14: marca hallazgo en el odontograma
+UI --> CC : 15: POST /consultas/{id}/odontograma
+CC --> SVC : 16: valida diente, superficie y condición
+SVC --> ODO : 17: registra hallazgo con fecha y usuario
+DOC --> UI : 18: cierra la consulta
+UI --> CC : 19: PATCH /consultas/{id}/cerrar
+CC --> CON : 20: exige diagnóstico y cambia estado
+CC --> AUD : 21: audita asistencia y cambios clínicos
+AUD --> LOG : 22: persiste auditoría
 
 note right of UI
-  El odontograma es acumulativo por paciente.
-  La consulta cerrada queda bloqueada para edición.
+  La asistencia se confirma directamente desde la agenda
+  o el detalle de la cita, sin reagendar: programada o
+  confirmada pasan a atendida o no_asistio. Al marcar
+  "Asistió" se crea la consulta automáticamente.
+
+  La secretaría puede cambiar el estado de la cita y
+  consultar la ficha, pero no editar la consulta ni el
+  odontograma. El odontograma es acumulativo por paciente
+  y la consulta cerrada queda bloqueada para edición.
 end note
 
 @enduml

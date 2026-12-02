@@ -38,9 +38,9 @@ skinparam note {
 skinparam nodesep 55
 skinparam ranksep 55
 
-title CU8 · Reportes y Estadísticas\nEncargado / Administrador
+title CU8 · Reportes y Estadísticas\nAdministrador, Encargado, Secretaría y Doctor
 
-actor "Encargado /\nAdministrador" as ADM
+actor "Administrador /\nEncargado /\nSecretaría /\nDoctor" as ADM
 boundary "Pantalla de Reportes\n/reportes" as UI
 control "ReportController" as RC
 control "ReportService" as RS
@@ -67,6 +67,10 @@ note right of UI
   ventas de farmacia, pacientes nuevos,
   citas, consultas, cuotas pendientes
   y productos con stock bajo.
+
+  Disponible para administrador, encargado,
+  secretaría y doctor. El encargado de farmacia
+  no accede a reportes.
 end note
 
 @enduml

@@ -38,9 +38,10 @@ skinparam note {
 skinparam nodesep 55
 skinparam ranksep 55
 
-title CU6 · Gestión de Pagos QR\nTratamientos, Ventas de Farmacia y Comprobantes
+title CU6 · Gestión de Pagos y QR\nTratamientos, Ventas de Farmacia y Comprobantes
 
 actor "Secretaría /\nPaciente" as USR
+actor "Encargado de\nfarmacia" as FAR
 boundary "Pantalla de Pagos y Planes\n/pagos · /pagos/planes" as UI
 control "PaymentController\n+ PaymentPlanController\n+ PharmacySaleController" as PC
 control "PaymentService\n+ PaymentPlanService\n+ DocumentNumberService" as SVC
@@ -66,10 +67,23 @@ PC --> AUD : 11: audita el pago
 AUD --> LOG : 12: persiste auditoría
 PC ..> UI : 13: muestra comprobante y estado
 
+FAR --> UI : 14: consulta pagos de farmacia
+UI --> PC : 15: GET /pagos (filtrado a tipo farmacia)
+PC --> PAY : 16: lista solo cobros de ventas de farmacia
+FAR --> UI : 17: confirma o anula un pago de farmacia
+UI --> PC : 18: PATCH /pagos/{payment}/estado
+PC --> SVC : 19: valida que el pago sea de farmacia
+SVC --> PAY : 20: actualiza estado y comprobante
+
 note right of UI
   Métodos: efectivo, transferencia y QR.
   Un pago pagado genera recibo automático.
   La anulación actualiza recibo y estado.
+
+  El encargado de farmacia solo ve y gestiona los
+  pagos de tipo farmacia; no crea pagos genéricos ni
+  planes de pago. La secretaría registra pagos y planes,
+  pero no puede vender en farmacia.
 end note
 
 @enduml

@@ -67,6 +67,9 @@ SC ..> UI : 14: confirma el cambio de horario
 note right of UI
   Reglas: horario activo asociado a un doctor,
   dentro de su disponibilidad y sin solapamiento.
+
+  Administrador y encargado gestionan el catálogo.
+  Doctor y secretaría solo pueden consultarlo.
 end note
 
 @enduml
