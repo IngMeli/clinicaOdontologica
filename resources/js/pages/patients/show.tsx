@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { OdontogramChart } from '@/components/odontogram-chart';
 import { PageHeader } from '@/components/page-header';
+import { PatientPortalAccess } from '@/components/patient-portal-access';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -58,6 +59,7 @@ type Props = {
         create_prescription: boolean;
         view_treatment_plans: boolean;
         view_prescriptions: boolean;
+        manage_portal_access: boolean;
     };
 };
 
@@ -266,40 +268,47 @@ export default function PatientShow({
                         </CardContent>
                     </Card>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Contacto y emergencia</CardTitle>
-                            <CardDescription>
-                                Canales de comunicación y respaldo.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-3 text-sm">
-                            <p className="flex items-center gap-2">
-                                <Phone className="size-4 text-muted-foreground" />
-                                {patient.phone ?? 'Sin teléfono'}
-                            </p>
-                            <p className="flex items-center gap-2">
-                                <Mail className="size-4 text-muted-foreground" />
-                                {patient.email ?? 'Sin correo'}
-                            </p>
-                            <p className="flex items-start gap-2">
-                                <MapPin className="mt-0.5 size-4 text-muted-foreground" />
-                                {patient.address ?? 'Sin dirección'}
-                            </p>
-                            <div className="rounded-lg border bg-muted/30 p-3">
-                                <p className="text-xs text-muted-foreground">
-                                    Contacto de emergencia
+                    <div className="space-y-4">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Contacto y emergencia</CardTitle>
+                                <CardDescription>
+                                    Canales de comunicación y respaldo.
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-3 text-sm">
+                                <p className="flex items-center gap-2">
+                                    <Phone className="size-4 text-muted-foreground" />
+                                    {patient.phone ?? 'Sin teléfono'}
                                 </p>
-                                <p className="font-medium">
-                                    {patient.emergency_contact_name ??
-                                        'No registrado'}
+                                <p className="flex items-center gap-2">
+                                    <Mail className="size-4 text-muted-foreground" />
+                                    {patient.email ?? 'Sin correo'}
                                 </p>
-                                <p className="text-muted-foreground">
-                                    {patient.emergency_contact_phone ?? '—'}
+                                <p className="flex items-start gap-2">
+                                    <MapPin className="mt-0.5 size-4 text-muted-foreground" />
+                                    {patient.address ?? 'Sin dirección'}
                                 </p>
-                            </div>
-                        </CardContent>
-                    </Card>
+                                <div className="rounded-lg border bg-muted/30 p-3">
+                                    <p className="text-xs text-muted-foreground">
+                                        Contacto de emergencia
+                                    </p>
+                                    <p className="font-medium">
+                                        {patient.emergency_contact_name ??
+                                            'No registrado'}
+                                    </p>
+                                    <p className="text-muted-foreground">
+                                        {patient.emergency_contact_phone ?? '—'}
+                                    </p>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        <PatientPortalAccess
+                            patient={patient}
+                            canManage={can.manage_portal_access}
+                        />
+                    </div>
                 </div>
 
                 <Card>

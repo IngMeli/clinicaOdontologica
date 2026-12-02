@@ -31,6 +31,13 @@ export type PatientRef = {
 
 export type Patient = PatientRef & {
     user_id?: number | null;
+    user?: {
+        id: number;
+        name: string;
+        email: string;
+        phone?: string | null;
+        active: boolean;
+    } | null;
     birth_date?: string | null;
     gender?: string | null;
     address?: string | null;
@@ -466,7 +473,7 @@ export type AdminUser = {
     last_login_at?: string | null;
     roles: Array<{ id: number; name: string }>;
     doctor?: DoctorRef | null;
-    patient?: PatientRef | null;
+    patient?: Patient | null;
     created_at?: string;
 };
 
@@ -547,6 +554,20 @@ export type AdminDoctor = {
     specialty?: SpecialtyRef | null;
 };
 
+export type AdminUserPatientFormData = {
+    first_name: string;
+    last_name: string;
+    ci: string;
+    birth_date: string;
+    gender: string;
+    blood_type: string;
+    address: string;
+    emergency_contact_name: string;
+    emergency_contact_phone: string;
+    allergies: string;
+    medical_notes: string;
+};
+
 export type AdminUserFormData = {
     name: string;
     email: string;
@@ -557,4 +578,5 @@ export type AdminUserFormData = {
     specialty_id: string;
     license_number: string;
     active: boolean;
+    patient: AdminUserPatientFormData;
 };

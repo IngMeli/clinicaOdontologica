@@ -5,6 +5,7 @@ import { PreferencesProvider } from '@/hooks/use-preferences';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import type { Preferences } from '@/types';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Clínica Odontológica';
 
@@ -21,9 +22,13 @@ void createInertiaApp({
         }
     },
     strictMode: true,
-    withApp(app) {
+    withApp(app, { page }) {
+        const preferences = (
+            page.props as { preferences?: Partial<Preferences> | null }
+        ).preferences;
+
         return (
-            <PreferencesProvider>
+            <PreferencesProvider initialPreferences={preferences}>
                 <TooltipProvider delayDuration={0}>
                     {app}
                     <Toaster />

@@ -1,4 +1,3 @@
-import { usePage } from '@inertiajs/react';
 import {
     createContext,
     useCallback,
@@ -84,29 +83,24 @@ function csrfToken(): string {
     return cookie ? decodeURIComponent(cookie.split('=')[1]) : '';
 }
 
-export function PreferencesProvider({ children }: { children: ReactNode }) {
-    const page = usePage();
-    const serverPreferences = page.props.preferences;
-
+export function PreferencesProvider({
+    children,
+    initialPreferences = null,
+}: {
+    children: ReactNode;
+    initialPreferences?: Partial<Preferences> | null;
+}) {
     const [preferences, setPreferences] = useState<Preferences>(() => {
         return {
             ...defaultPreferences,
             ...storedPreferences(),
-            ...serverPreferences,
+            ...initialPreferences,
         };
     });
 
     const [resolvedMode, setResolvedMode] = useState<'light' | 'dark'>(() =>
         resolveMode(preferences.theme_mode),
     );
-
-    useEffect(() => {
-        if (!serverPreferences) {
-            return;
-        }
-
-        setPreferences((current) => ({ ...current, ...serverPreferences }));
-    }, [serverPreferences]);
 
     useEffect(() => {
         const resolved = resolveMode(preferences.theme_mode);

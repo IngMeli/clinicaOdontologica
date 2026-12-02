@@ -108,6 +108,7 @@ class PatientController extends Controller
         $canViewPrescriptions = $request->user()?->can(Permissions::PRESCRIPTIONS_VIEW) ?? false;
 
         $relations = [
+            'user' => fn ($query) => $query->select(['id', 'name', 'email', 'phone', 'active']),
             'appointments' => fn ($query) => $query
                 ->with(['doctor.user', 'doctor.specialty'])
                 ->orderByDesc('scheduled_at')
@@ -191,6 +192,7 @@ class PatientController extends Controller
                 'create_prescription' => $request->user()?->canIssuePrescriptions() ?? false,
                 'view_treatment_plans' => $canViewTreatmentPlans,
                 'view_prescriptions' => $canViewPrescriptions,
+                'manage_portal_access' => Gate::allows('managePortalAccess', $patient),
             ],
         ]);
     }

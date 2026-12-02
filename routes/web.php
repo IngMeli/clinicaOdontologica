@@ -11,6 +11,7 @@ use App\Http\Controllers\ConsultationController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\PatientPortalAccessController;
 use App\Http\Controllers\PatientPortalController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PaymentPlanController;
@@ -58,6 +59,15 @@ Route::middleware(['auth'])->group(function () {
         Route::patch('{patient}/activar', [PatientController::class, 'activate'])
             ->middleware('permission:'.Permissions::PATIENTS_UPDATE)
             ->name('activate');
+        Route::post('{patient}/acceso', [PatientPortalAccessController::class, 'store'])
+            ->middleware('permission:'.Permissions::USERS_MANAGE)
+            ->name('access.store');
+        Route::patch('{patient}/acceso', [PatientPortalAccessController::class, 'update'])
+            ->middleware('permission:'.Permissions::USERS_MANAGE)
+            ->name('access.update');
+        Route::put('{patient}/acceso/password', [PatientPortalAccessController::class, 'updatePassword'])
+            ->middleware('permission:'.Permissions::USERS_MANAGE)
+            ->name('access.password');
     });
 
     Route::prefix('agenda')->name('appointments.')->group(function () {

@@ -236,20 +236,101 @@ class UserController extends Controller
             $user->doctor->forceFill(['active' => false])->save();
         }
 
-        if ($isPatient && $user->patient === null) {
-            $parts = preg_split('/\s+/', trim($user->name)) ?: [$user->name];
-            $firstName = (string) array_shift($parts);
-            $lastName = $parts !== [] ? implode(' ', $parts) : 'Sin apellido';
-
-            Patient::query()->create([
-                'user_id' => $user->id,
-                'code' => $this->documents->next(Patient::class, 'code', 'PAC'),
-                'first_name' => $firstName,
-                'last_name' => $lastName,
-                'email' => $user->email,
-                'phone' => $user->phone,
-                'active' => $user->active,
-            ]);
+        if ($isPatient) {
+            $this->syncPatientProfile($user, $data);
+        } elseif ($user->patient !== null) {
+            $user->patient->forceFill(['user_id' => null])->save();
+            $user->unsetRelation('patient');
         }
+    }
+
+    /**
+     * Crea, actualiza o vincula la ficha clínica del usuario con rol Paciente.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function syncPatientProfile(User $user, array $data): void
+    {
+        $patientData = is_array($data['patient'] ?? null) ? $data['patient'] : [];
+        $patient = $user->patient ?? $this->findLinkablePatient($user, $patientData);
+
+        $parts = preg_split('/\s+/', trim($user->name)) ?: [$user->name];
+        $derivedFirstName = (string) array_shift($parts);
+        $derivedLastName = $parts !== [] ? implode(' ', $parts) : 'Sin apellido';
+
+        $firstName = $this->patientField($patientData, 'first_name', $patient?->first_name ?? $derivedFirstName);
+        $lastName = $this->patientField($patientData, 'last_name', $patient?->last_name ?? $derivedLastName);
+
+        $payload = [
+            'first_name' => $firstName ?? $derivedFirstName,
+            'last_name' => $lastName ?? $derivedLastName,
+            'ci' => $this->patientField($patientData, 'ci', $patient?->ci),
+            'birth_date' => $this->patientField($patientData, 'birth_date', $patient?->birth_date?->format('Y-m-d')),
+            'gender' => $this->patientField($patientData, 'gender', $patient?->gender),
+            'blood_type' => $this->patientField($patientData, 'blood_type', $patient?->blood_type),
+            'address' => $this->patientField($patientData, 'address', $patient?->address),
+            'emergency_contact_name' => $this->patientField($patientData, 'emergency_contact_name', $patient?->emergency_contact_name),
+            'emergency_contact_phone' => $this->patientField($patientData, 'emergency_contact_phone', $patient?->emergency_contact_phone),
+            'allergies' => $this->patientField($patientData, 'allergies', $patient?->allergies),
+            'medical_notes' => $this->patientField($patientData, 'medical_notes', $patient?->medical_notes),
+            'email' => $this->patientField($patientData, 'email', $patient?->email ?? $user->email),
+            'phone' => $this->patientField($patientData, 'phone', $patient?->phone ?? $user->phone),
+            'active' => $user->active,
+        ];
+
+        if ($patient !== null) {
+            $patient->fill($payload);
+
+            if ($patient->user_id === null) {
+                $patient->user()->associate($user);
+            }
+
+            $patient->save();
+
+            return;
+        }
+
+        Patient::query()->create([
+            ...$payload,
+            'user_id' => $user->id,
+            'code' => $this->documents->next(Patient::class, 'code', 'PAC'),
+            'created_by' => auth()->id(),
+        ]);
+    }
+
+    /**
+     * Busca una ficha clínica existente por cédula o correo para vincularla.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function findLinkablePatient(User $user, array $data): ?Patient
+    {
+        $ci = trim((string) ($data['ci'] ?? ''));
+
+        if ($ci !== '') {
+            return Patient::query()
+                ->where('ci', $ci)
+                ->where(fn ($query) => $query->whereNull('user_id')->orWhere('user_id', $user->id))
+                ->first();
+        }
+
+        return Patient::query()
+            ->whereNull('user_id')
+            ->whereRaw('lower(email) = ?', [mb_strtolower($user->email)])
+            ->first();
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private function patientField(array $data, string $key, ?string $fallback = null): ?string
+    {
+        if (! array_key_exists($key, $data)) {
+            return $fallback;
+        }
+
+        $value = trim((string) $data[$key]);
+
+        return $value === '' ? null : $value;
     }
 }

@@ -204,7 +204,8 @@ class TransversalPagesTest extends TestCase
 
     public function test_home_page_and_visit_counter_are_registered(): void
     {
-        $this->get(route('home'))->assertOk();
+        $this->get(route('home'))
+            ->assertRedirect(route('login'));
 
         $this->assertDatabaseHas('visits', ['path' => '/']);
         $this->assertDatabaseHas('page_visit_counters', ['path' => '/']);

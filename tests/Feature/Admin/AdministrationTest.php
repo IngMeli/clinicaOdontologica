@@ -361,7 +361,10 @@ class AdministrationTest extends TestCase
         $this->post(route('login.store'), [
             'email' => 'paciente.nuevo@example.com',
             'password' => 'password',
-        ])->assertRedirect(route('patient.dashboard', absolute: false));
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        $this->get(route('dashboard'))
+            ->assertRedirect(route('patient.dashboard', absolute: false));
 
         $this->assertAuthenticatedAs($patientUser);
     }

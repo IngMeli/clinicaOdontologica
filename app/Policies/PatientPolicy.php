@@ -33,6 +33,11 @@ class PatientPolicy
         return $user->can(Permissions::PATIENTS_DELETE);
     }
 
+    public function managePortalAccess(User $user, Patient $patient): bool
+    {
+        return $user->can(Permissions::USERS_MANAGE);
+    }
+
     public function deactivate(User $user, Patient $patient): bool
     {
         return $user->can(Permissions::PATIENTS_DELETE);
