@@ -1,12 +1,16 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import {
     Activity,
     AlertTriangle,
     Clock,
     Globe2,
+    ListChecks,
+    Printer,
     ShieldCheck,
 } from 'lucide-react';
+import { PageHeader } from '@/components/page-header';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -14,108 +18,104 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-
-type UserRef = { name: string; email: string } | null;
-
-type LoginAttempt = {
-    id: number;
-    email: string;
-    ip_address: string | null;
-    user_agent: string | null;
-    successful: boolean;
-    failure_reason: string | null;
-    created_at: string;
-    user: UserRef;
-};
-
-type AccessLog = {
-    id: number;
-    method: string;
-    path: string;
-    route_name: string | null;
-    resource_type: string | null;
-    status_code: number;
-    ip_address: string | null;
-    duration_ms: number;
-    created_at: string;
-    user: UserRef;
-};
-
-type CounterRow = {
-    path?: string;
-    route_name: string | null;
-    count?: number;
-    total?: number;
-};
+import { formatDateTime } from '@/lib/format';
+import type {
+    AuditAccessLog,
+    AuditActionLog,
+    AuditCounterRow,
+    AuditLoginAttempt,
+    AuditTotals,
+} from '@/types';
 
 type Props = {
-    loginAttempts: LoginAttempt[];
-    recentAccess: AccessLog[];
-    topResources: CounterRow[];
-    topPages: CounterRow[];
+    totals: AuditTotals;
+    loginAttempts: AuditLoginAttempt[];
+    recentAccess: AuditAccessLog[];
+    actionLog: AuditActionLog[];
+    topResources: AuditCounterRow[];
+    topPages: AuditCounterRow[];
 };
 
-const dateFormatter = new Intl.DateTimeFormat('es-BO', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-});
+function formatProperties(properties: Record<string, unknown>): string {
+    const entries = Object.entries(properties);
 
-function formatDate(value: string): string {
-    return dateFormatter.format(new Date(value));
+    if (entries.length === 0) {
+        return '—';
+    }
+
+    return entries
+        .map(([key, value]) => {
+            const display =
+                typeof value === 'string' ? value : JSON.stringify(value);
+
+            return `${key}: ${display}`;
+        })
+        .join(', ');
 }
 
 export default function AuditIndex({
+    totals,
     loginAttempts,
     recentAccess,
+    actionLog,
     topResources,
     topPages,
 }: Props) {
-    const failed = loginAttempts.filter(
-        (attempt) => !attempt.successful,
-    ).length;
-    const uniqueIps = new Set(
-        loginAttempts.map((attempt) => attempt.ip_address).filter(Boolean),
-    ).size;
-
     return (
         <>
             <Head title="Auditoría" />
 
             <div className="flex flex-1 flex-col gap-5 p-4 md:p-6">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight">
-                        Auditoría y bitácora
-                    </h1>
-                    <p className="text-sm text-muted-foreground">
-                        Inicios de sesión, accesos a recursos y contadores de
-                        visitas persistentes.
-                    </p>
-                </div>
+                <PageHeader
+                    eyebrow="Seguridad"
+                    title="Auditoría y bitácora"
+                    description="Inicios de sesión, accesos a recursos, acciones del sistema y contadores de visitas persistentes."
+                    actions={
+                        <Button asChild>
+                            <Link href="/auditoria/imprimir" target="_blank">
+                                <Printer className="size-4" />
+                                Imprimir todo
+                            </Link>
+                        </Button>
+                    }
+                />
 
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     <SummaryCard
                         icon={ShieldCheck}
-                        label="Intentos registrados"
-                        value={String(loginAttempts.length)}
-                        hint="Últimos 30 movimientos"
+                        label="Intentos de sesión"
+                        value={String(totals.login_attempts)}
+                        hint="Histórico completo"
                     />
                     <SummaryCard
                         icon={AlertTriangle}
                         label="Intentos fallidos"
-                        value={String(failed)}
+                        value={String(totals.failed_attempts)}
                         hint="Credenciales rechazadas"
                     />
                     <SummaryCard
                         icon={Globe2}
                         label="IPs distintas"
-                        value={String(uniqueIps)}
+                        value={String(totals.unique_ips)}
                         hint="Origen de los intentos"
                     />
                     <SummaryCard
                         icon={Activity}
                         label="Accesos auditados"
-                        value={String(recentAccess.length)}
-                        hint="Solicitudes recientes"
+                        value={String(totals.access_logs)}
+                        hint="Solicitudes registradas"
+                    />
+                    <SummaryCard
+                        icon={ListChecks}
+                        label="Acciones registradas"
+                        value={String(totals.actions)}
+                        hint="Bitácora del sistema"
+                    />
+                    <SummaryCard
+                        icon={Clock}
+                        label="Visitas acumuladas"
+                        value={String(totals.page_visits)}
+                        hint="Contador de páginas"
                     />
                 </div>
 
@@ -123,7 +123,8 @@ export default function AuditIndex({
                     <CardHeader>
                         <CardTitle>Intentos de inicio de sesión</CardTitle>
                         <CardDescription>
-                            Se registran éxitos, fallos, IP y agente de usuario.
+                            Últimos 30 movimientos. La versión imprimible
+                            incluye todo el histórico.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="overflow-x-auto">
@@ -145,7 +146,7 @@ export default function AuditIndex({
                                         className="border-b border-border/60 last:border-0"
                                     >
                                         <td className="py-2 pr-3 whitespace-nowrap">
-                                            {formatDate(attempt.created_at)}
+                                            {formatDateTime(attempt.created_at)}
                                         </td>
                                         <td className="py-2 pr-3">
                                             {attempt.email}
@@ -181,6 +182,65 @@ export default function AuditIndex({
                                             className="py-6 text-center text-muted-foreground"
                                         >
                                             Sin intentos registrados.
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </CardContent>
+                </Card>
+
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Bitácora de acciones</CardTitle>
+                        <CardDescription>
+                            Últimos 30 cambios registrados por el sistema. La
+                            versión imprimible incluye todo el histórico.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead className="border-b text-left text-xs text-muted-foreground">
+                                <tr>
+                                    <th className="py-2 pr-3">Fecha</th>
+                                    <th className="py-2 pr-3">Usuario</th>
+                                    <th className="py-2 pr-3">Acción</th>
+                                    <th className="py-2 pr-3">Entidad</th>
+                                    <th className="py-2">Detalle</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {actionLog.map((entry) => (
+                                    <tr
+                                        key={entry.id}
+                                        className="border-b border-border/60 last:border-0"
+                                    >
+                                        <td className="py-2 pr-3 whitespace-nowrap">
+                                            {formatDateTime(entry.created_at)}
+                                        </td>
+                                        <td className="py-2 pr-3">
+                                            {entry.causer?.name ?? 'Sistema'}
+                                        </td>
+                                        <td className="py-2 pr-3">
+                                            {entry.description}
+                                        </td>
+                                        <td className="py-2 pr-3 font-mono text-xs">
+                                            {entry.subject_type
+                                                ? `${entry.subject_type} #${entry.subject_id}`
+                                                : '—'}
+                                        </td>
+                                        <td className="max-w-72 truncate py-2 text-xs text-muted-foreground">
+                                            {formatProperties(entry.properties)}
+                                        </td>
+                                    </tr>
+                                ))}
+                                {actionLog.length === 0 && (
+                                    <tr>
+                                        <td
+                                            colSpan={5}
+                                            className="py-6 text-center text-muted-foreground"
+                                        >
+                                            Sin acciones registradas.
                                         </td>
                                     </tr>
                                 )}
@@ -253,7 +313,8 @@ export default function AuditIndex({
                     <CardHeader>
                         <CardTitle>Accesos recientes</CardTitle>
                         <CardDescription>
-                            Bitácora de solicitudes autenticadas por ruta.
+                            Últimas 20 solicitudes autenticadas. La versión
+                            imprimible incluye todo el histórico.
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="overflow-x-auto">
@@ -275,7 +336,7 @@ export default function AuditIndex({
                                         className="border-b border-border/60 last:border-0"
                                     >
                                         <td className="py-2 pr-3 whitespace-nowrap">
-                                            {formatDate(log.created_at)}
+                                            {formatDateTime(log.created_at)}
                                         </td>
                                         <td className="py-2 pr-3">
                                             {log.user?.name ?? 'Invitado'}

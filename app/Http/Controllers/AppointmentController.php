@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\AppointmentConsultationService;
 use App\Services\AppointmentScheduler;
 use App\Services\AuditLogger;
+use App\Support\Permissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
@@ -88,6 +89,7 @@ class AppointmentController extends Controller
             'isDoctor' => $user->hasRole('doctor'),
             'can' => [
                 'create' => Gate::allows('create', Appointment::class),
+                'change_status' => $user->can(Permissions::APPOINTMENTS_UPDATE),
             ],
         ]);
     }

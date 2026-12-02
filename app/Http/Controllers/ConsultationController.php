@@ -39,15 +39,6 @@ class ConsultationController extends Controller
 
         $search = trim($request->string('search')->toString());
         $like = '%'.mb_strtolower($search).'%';
-        $status = $request->string('status')->toString();
-        $validStatuses = array_map(
-            fn (ConsultationStatus $case): string => $case->value,
-            ConsultationStatus::cases(),
-        );
-
-        if (! in_array($status, $validStatuses, true)) {
-            $status = '';
-        }
 
         $doctorFilter = $request->integer('doctor_id');
         $doctorId = $user->hasRole('doctor')
@@ -58,7 +49,6 @@ class ConsultationController extends Controller
             ->with(['patient', 'doctor.user', 'doctor.specialty', 'appointment'])
             ->withCount(['treatmentPlans', 'prescriptions', 'odontogramEntries'])
             ->when($doctorId !== null, fn ($query) => $query->where('doctor_id', $doctorId))
-            ->when($status !== '', fn ($query) => $query->where('status', $status))
             ->when($search !== '', fn ($query) => $query->where(
                 fn ($query) => $query
                     ->whereRaw('lower(code) like ?', [$like])
@@ -88,7 +78,6 @@ class ConsultationController extends Controller
             'doctors' => $doctors,
             'filters' => [
                 'search' => $search,
-                'status' => $status,
                 'doctor_id' => $doctorId,
                 'date_from' => $request->string('date_from')->toString(),
                 'date_to' => $request->string('date_to')->toString(),

@@ -314,6 +314,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('auditoria', [AuditController::class, 'index'])
         ->middleware('permission:'.Permissions::AUDIT_VIEW)
         ->name('audit.index');
+    Route::get('auditoria/imprimir', [AuditController::class, 'print'])
+        ->middleware('permission:'.Permissions::AUDIT_VIEW)
+        ->name('audit.print');
 
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::prefix('usuarios')->name('users.')->group(function () {

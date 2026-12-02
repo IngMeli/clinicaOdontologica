@@ -26,6 +26,9 @@ import type { Option, Paginated, Payment } from '@/types';
 
 type Props = {
     payments: Paginated<Payment>;
+    pharmacyOnly: boolean;
+    canCreate: boolean;
+    canViewPlans: boolean;
     filters: {
         search: string;
         status: string;
@@ -45,6 +48,9 @@ type Props = {
 
 export default function PaymentsIndex({
     payments,
+    pharmacyOnly,
+    canCreate,
+    canViewPlans,
     filters,
     metrics,
     types,
@@ -58,36 +64,58 @@ export default function PaymentsIndex({
             <Head title="Pagos" />
             <div className="flex flex-1 flex-col gap-5 p-4 md:p-6">
                 <PageHeader
-                    eyebrow="Finanzas"
+                    eyebrow={pharmacyOnly ? 'Farmacia' : 'Finanzas'}
                     title="Pagos"
-                    description="Cobros, comprobantes y conciliación de movimientos."
+                    description={
+                        pharmacyOnly
+                            ? 'Cobros generados por ventas de farmacia y sus comprobantes.'
+                            : 'Cobros, comprobantes y conciliación de movimientos.'
+                    }
                     actions={
-                        <div className="flex flex-wrap gap-2">
-                            <Button variant="outline" asChild>
-                                <Link href="/pagos/planes">
-                                    <CalendarDays className="size-4" />
-                                    Planes de pago
-                                </Link>
-                            </Button>
-                            <Button asChild>
-                                <Link href="/pagos/crear">
-                                    <Plus className="size-4" />
-                                    Registrar pago
-                                </Link>
-                            </Button>
-                        </div>
+                        canCreate || canViewPlans ? (
+                            <div className="flex flex-wrap gap-2">
+                                {canViewPlans && (
+                                    <Button variant="outline" asChild>
+                                        <Link href="/pagos/planes">
+                                            <CalendarDays className="size-4" />
+                                            Planes de pago
+                                        </Link>
+                                    </Button>
+                                )}
+                                {canCreate && (
+                                    <Button asChild>
+                                        <Link href="/pagos/crear">
+                                            <Plus className="size-4" />
+                                            Registrar pago
+                                        </Link>
+                                    </Button>
+                                )}
+                            </div>
+                        ) : undefined
                     }
                 />
 
                 <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <Metric
-                        label="Ingresos del mes"
+                        label={
+                            pharmacyOnly
+                                ? 'Ingresos de farmacia (mes)'
+                                : 'Ingresos del mes'
+                        }
                         value={formatAmount(metrics.income_month)}
-                        hint="Pagos cobrados"
+                        hint={
+                            pharmacyOnly
+                                ? 'Cobros de farmacia'
+                                : 'Pagos cobrados'
+                        }
                         icon={TrendingUp}
                     />
                     <Metric
-                        label="Cobrado hoy"
+                        label={
+                            pharmacyOnly
+                                ? 'Cobrado hoy en farmacia'
+                                : 'Cobrado hoy'
+                        }
                         value={formatAmount(metrics.paid_today)}
                         hint="Jornada actual"
                         icon={Wallet}
@@ -98,12 +126,14 @@ export default function PaymentsIndex({
                         hint={`${metrics.pending_count} pago(s)`}
                         icon={Clock}
                     />
-                    <Metric
-                        label="Planes de pago"
-                        value="Ver gestión"
-                        hint="Cuotas programadas"
-                        icon={CalendarDays}
-                    />
+                    {!pharmacyOnly && (
+                        <Metric
+                            label="Planes de pago"
+                            value="Ver gestión"
+                            hint="Cuotas programadas"
+                            icon={CalendarDays}
+                        />
+                    )}
                 </div>
 
                 <form action="/pagos" method="get">
@@ -149,21 +179,23 @@ export default function PaymentsIndex({
                                 placeholder="Todos"
                             />
                         </div>
-                        <div className="w-44 space-y-1">
-                            <label
-                                htmlFor="type"
-                                className="text-xs text-muted-foreground"
-                            >
-                                Tipo
-                            </label>
-                            <EntitySelect
-                                id="type"
-                                name="type"
-                                defaultValue={filters.type}
-                                options={types}
-                                placeholder="Todos"
-                            />
-                        </div>
+                        {!pharmacyOnly && (
+                            <div className="w-44 space-y-1">
+                                <label
+                                    htmlFor="type"
+                                    className="text-xs text-muted-foreground"
+                                >
+                                    Tipo
+                                </label>
+                                <EntitySelect
+                                    id="type"
+                                    name="type"
+                                    defaultValue={filters.type}
+                                    options={types}
+                                    placeholder="Todos"
+                                />
+                            </div>
+                        )}
                         <div className="w-40 space-y-1">
                             <label
                                 htmlFor="from"

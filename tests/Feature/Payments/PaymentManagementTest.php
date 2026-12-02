@@ -140,6 +140,58 @@ class PaymentManagementTest extends TestCase
         ]);
     }
 
+    public function test_pharmacy_manager_only_operates_payments_from_pharmacy_sales(): void
+    {
+        $pharmacist = $this->userWithRole(RoleName::EncargadoFarmacia);
+        $patient = Patient::factory()->create();
+
+        $pharmacyPayment = Payment::factory()->create([
+            'patient_id' => $patient->id,
+            'type' => 'farmacia',
+            'status' => 'pagado',
+            'paid_at' => now(),
+        ]);
+        $clinicalPayment = Payment::factory()->create([
+            'patient_id' => $patient->id,
+            'type' => 'tratamiento',
+            'status' => 'pagado',
+            'paid_at' => now(),
+        ]);
+
+        $this->actingAs($pharmacist)
+            ->get(route('payments.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('payments/index')
+                ->where('pharmacyOnly', true)
+                ->where('canCreate', false)
+                ->where('canViewPlans', false)
+                ->has('payments.data', 1)
+                ->where('payments.data.0.id', $pharmacyPayment->id));
+
+        $this->actingAs($pharmacist)
+            ->get(route('payments.show', $clinicalPayment))
+            ->assertForbidden();
+
+        $this->actingAs($pharmacist)
+            ->patch(route('payments.status', $clinicalPayment), ['status' => 'anulado'])
+            ->assertForbidden();
+
+        $this->actingAs($pharmacist)
+            ->get(route('payments.create'))
+            ->assertForbidden();
+
+        $this->actingAs($pharmacist)
+            ->get(route('payment-plans.index'))
+            ->assertForbidden();
+
+        $this->actingAs($pharmacist)
+            ->patch(route('payments.status', $pharmacyPayment), ['status' => 'anulado'])
+            ->assertRedirect();
+
+        $this->assertSame('anulado', $pharmacyPayment->fresh()->status->value);
+    }
+
     public function test_secretary_can_create_a_payment_plan_and_pay_an_installment(): void
     {
         $secretary = $this->userWithRole(RoleName::Secretaria);

@@ -110,7 +110,28 @@ class User extends Authenticatable implements PasskeyUser
             RoleName::Encargado->value,
             RoleName::Doctor->value,
             RoleName::Secretaria->value,
+            RoleName::EncargadoFarmacia->value,
         ]);
+    }
+
+    public function isPharmacyManager(): bool
+    {
+        return $this->hasRole(RoleName::EncargadoFarmacia->value);
+    }
+
+    /**
+     * El encargado de farmacia solo debe operar los pagos generados por
+     * ventas de farmacia. Si además tiene un rol administrativo o de caja,
+     * conserva el acceso completo al módulo de pagos.
+     */
+    public function isLimitedToPharmacyPayments(): bool
+    {
+        return $this->isPharmacyManager()
+            && ! $this->hasAnyRole([
+                RoleName::Administrador->value,
+                RoleName::Encargado->value,
+                RoleName::Secretaria->value,
+            ]);
     }
 
     public function isPatient(): bool

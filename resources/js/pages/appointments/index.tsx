@@ -1,12 +1,16 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     CalendarDays,
+    Check,
     ChevronLeft,
     ChevronRight,
     Clock3,
     Plus,
     Search,
+    UserX,
 } from 'lucide-react';
+import { useState } from 'react';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { EntitySelect } from '@/components/entity-select';
 import { FilterBar } from '@/components/filter-bar';
 import { PageHeader } from '@/components/page-header';
@@ -15,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { formatTime, toDateInput } from '@/lib/format';
-import { index } from '@/routes/appointments';
+import { index, status as statusRoute } from '@/routes/appointments';
 import type { ClinicAppointment, DoctorRef } from '@/types';
 
 type Props = {
@@ -33,6 +37,7 @@ type Props = {
     isDoctor: boolean;
     can: {
         create: boolean;
+        change_status: boolean;
     };
 };
 
@@ -65,6 +70,10 @@ export default function AppointmentsIndex({
     isDoctor,
     can,
 }: Props) {
+    const [processingId, setProcessingId] = useState<number | null>(null);
+    const [confirmNoShow, setConfirmNoShow] =
+        useState<ClinicAppointment | null>(null);
+
     const weekStart = new Date(`${week.start}T12:00:00`);
     const days = Array.from({ length: 7 }, (_, index) =>
         addDays(weekStart, index),
@@ -79,6 +88,24 @@ export default function AppointmentsIndex({
         current.push(appointment);
         grouped.set(key, current);
     }
+
+    const changeStatus = (
+        appointment: ClinicAppointment,
+        status: 'atendida' | 'no_asistio',
+    ) => {
+        setProcessingId(appointment.id);
+        router.patch(
+            statusRoute(appointment.id).url,
+            { status },
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    setProcessingId(null);
+                    setConfirmNoShow(null);
+                },
+            },
+        );
+    };
 
     const dateRangeLabel = new Intl.DateTimeFormat('es-BO', {
         day: 'numeric',
@@ -264,53 +291,113 @@ export default function AppointmentsIndex({
 
                                             <div className="flex flex-1 flex-col gap-2 p-2">
                                                 {dayAppointments.map(
-                                                    (appointment) => (
-                                                        <Link
-                                                            key={appointment.id}
-                                                            href={`/agenda/${appointment.id}`}
-                                                            className="block rounded-md border border-l-4 bg-card p-2 text-xs shadow-xs transition-colors hover:bg-accent"
-                                                            style={{
-                                                                borderLeftColor:
-                                                                    appointment
-                                                                        .doctor
-                                                                        ?.color ??
-                                                                    '#0f766e',
-                                                            }}
-                                                        >
-                                                            <p className="flex items-center gap-1 font-semibold">
-                                                                <Clock3 className="size-3" />
-                                                                {formatTime(
-                                                                    appointment.scheduled_at,
-                                                                )}
-                                                            </p>
-                                                            <p className="mt-1 truncate font-medium">
-                                                                {
-                                                                    appointment
-                                                                        .patient
-                                                                        ?.first_name
-                                                                }{' '}
-                                                                {
-                                                                    appointment
-                                                                        .patient
-                                                                        ?.last_name
+                                                    (appointment) => {
+                                                        const canConfirm =
+                                                            can.change_status &&
+                                                            [
+                                                                'programada',
+                                                                'confirmada',
+                                                            ].includes(
+                                                                appointment.status,
+                                                            );
+
+                                                        return (
+                                                            <div
+                                                                key={
+                                                                    appointment.id
                                                                 }
-                                                            </p>
-                                                            <p className="truncate text-muted-foreground">
-                                                                {appointment
-                                                                    .doctor
-                                                                    ?.user
-                                                                    ?.name ??
-                                                                    'Sin doctor'}
-                                                            </p>
-                                                            <div className="mt-1">
-                                                                <StatusBadge
-                                                                    status={
-                                                                        appointment.status
-                                                                    }
-                                                                />
+                                                                className="rounded-md border border-l-4 bg-card p-2 text-xs shadow-xs transition-colors hover:bg-accent"
+                                                                style={{
+                                                                    borderLeftColor:
+                                                                        appointment
+                                                                            .doctor
+                                                                            ?.color ??
+                                                                        '#0f766e',
+                                                                }}
+                                                            >
+                                                                <Link
+                                                                    href={`/agenda/${appointment.id}`}
+                                                                    className="block"
+                                                                >
+                                                                    <p className="flex items-center gap-1 font-semibold">
+                                                                        <Clock3 className="size-3" />
+                                                                        {formatTime(
+                                                                            appointment.scheduled_at,
+                                                                        )}
+                                                                    </p>
+                                                                    <p className="mt-1 truncate font-medium">
+                                                                        {
+                                                                            appointment
+                                                                                .patient
+                                                                                ?.first_name
+                                                                        }{' '}
+                                                                        {
+                                                                            appointment
+                                                                                .patient
+                                                                                ?.last_name
+                                                                        }
+                                                                    </p>
+                                                                    <p className="truncate text-muted-foreground">
+                                                                        {appointment
+                                                                            .doctor
+                                                                            ?.user
+                                                                            ?.name ??
+                                                                            'Sin doctor'}
+                                                                    </p>
+                                                                    <div className="mt-1">
+                                                                        <StatusBadge
+                                                                            status={
+                                                                                appointment.status
+                                                                            }
+                                                                        />
+                                                                    </div>
+                                                                </Link>
+
+                                                                {canConfirm && (
+                                                                    <div className="mt-2 flex gap-1 border-t pt-2">
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="outline"
+                                                                            size="sm"
+                                                                            className="h-7 flex-1 px-1.5 text-[11px]"
+                                                                            disabled={
+                                                                                processingId ===
+                                                                                appointment.id
+                                                                            }
+                                                                            onClick={() =>
+                                                                                changeStatus(
+                                                                                    appointment,
+                                                                                    'atendida',
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <Check className="size-3" />
+                                                                            Asistió
+                                                                        </Button>
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="outline"
+                                                                            size="sm"
+                                                                            className="h-7 flex-1 px-1.5 text-[11px]"
+                                                                            disabled={
+                                                                                processingId ===
+                                                                                appointment.id
+                                                                            }
+                                                                            onClick={() =>
+                                                                                setConfirmNoShow(
+                                                                                    appointment,
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <UserX className="size-3" />
+                                                                            No
+                                                                            asistió
+                                                                        </Button>
+                                                                    </div>
+                                                                )}
                                                             </div>
-                                                        </Link>
-                                                    ),
+                                                        );
+                                                    },
                                                 )}
 
                                                 {dayAppointments.length ===
@@ -328,6 +415,27 @@ export default function AppointmentsIndex({
                     </CardContent>
                 </Card>
             </div>
+
+            <ConfirmDialog
+                open={confirmNoShow !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setConfirmNoShow(null);
+                    }
+                }}
+                title="Marcar inasistencia"
+                description="La cita quedará registrada como no asistida y liberará el horario del doctor."
+                confirmLabel="Confirmar inasistencia"
+                destructive
+                processing={
+                    confirmNoShow !== null && processingId === confirmNoShow.id
+                }
+                onConfirm={() => {
+                    if (confirmNoShow) {
+                        changeStatus(confirmNoShow, 'no_asistio');
+                    }
+                }}
+            />
         </>
     );
 }

@@ -8,6 +8,7 @@ enum RoleName: string
     case Encargado = 'encargado';
     case Doctor = 'doctor';
     case Secretaria = 'secretaria';
+    case EncargadoFarmacia = 'encargado_farmacia';
     case Paciente = 'paciente';
 
     public function label(): string
@@ -17,6 +18,7 @@ enum RoleName: string
             self::Encargado => 'Encargado',
             self::Doctor => 'Doctor',
             self::Secretaria => 'Secretaria',
+            self::EncargadoFarmacia => 'Encargado de farmacia (farmacéutico/a)',
             self::Paciente => 'Paciente',
         };
     }
@@ -26,6 +28,12 @@ enum RoleName: string
      */
     public static function businessRoles(): array
     {
-        return [self::Encargado, self::Doctor, self::Secretaria, self::Paciente];
+        return [
+            self::Encargado,
+            self::Doctor,
+            self::Secretaria,
+            self::EncargadoFarmacia,
+            self::Paciente,
+        ];
     }
 }

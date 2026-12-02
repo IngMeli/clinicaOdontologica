@@ -5,7 +5,6 @@ import { EntitySelect } from '@/components/entity-select';
 import { FilterBar } from '@/components/filter-bar';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
-import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,18 +17,12 @@ type Props = {
     doctors: DoctorRef[];
     filters: {
         search: string;
-        status: string;
         doctor_id: number | null;
         date_from: string;
         date_to: string;
     };
     isDoctor: boolean;
 };
-
-const statusOptions = [
-    { value: 'abierta', label: 'Abiertas' },
-    { value: 'cerrada', label: 'Cerradas' },
-];
 
 export default function ConsultationsIndex({
     consultations,
@@ -98,21 +91,6 @@ export default function ConsultationsIndex({
                                 />
                             </div>
                         )}
-                        <div className="w-40 space-y-1">
-                            <label
-                                htmlFor="status"
-                                className="text-xs text-muted-foreground"
-                            >
-                                Estado
-                            </label>
-                            <EntitySelect
-                                id="status"
-                                name="status"
-                                defaultValue={filters.status}
-                                options={statusOptions}
-                                placeholder="Todos los estados"
-                            />
-                        </div>
                         <div className="w-40 space-y-1">
                             <label
                                 htmlFor="date_from"
@@ -228,15 +206,6 @@ export default function ConsultationsIndex({
                                                     0}
                                             </span>
                                         </div>
-                                    ),
-                                },
-                                {
-                                    key: 'status',
-                                    header: 'Estado',
-                                    cell: (consultation) => (
-                                        <StatusBadge
-                                            status={consultation.status}
-                                        />
                                     ),
                                 },
                                 {

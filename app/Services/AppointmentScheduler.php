@@ -17,7 +17,7 @@ class AppointmentScheduler
      * @var array<string, array<int, string>>
      */
     private const TRANSITIONS = [
-        'programada' => ['confirmada', 'cancelada', 'no_asistio'],
+        'programada' => ['confirmada', 'atendida', 'cancelada', 'no_asistio'],
         'confirmada' => ['atendida', 'cancelada', 'no_asistio'],
         'atendida' => [],
         'cancelada' => [],

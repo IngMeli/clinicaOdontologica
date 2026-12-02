@@ -49,13 +49,14 @@ type StatusAction = {
 
 const transitions: Record<string, StatusAction[]> = {
     programada: [
+        { status: 'atendida', label: 'Asistió' },
         { status: 'confirmada', label: 'Confirmar cita' },
-        { status: 'no_asistio', label: 'Marcar no asistió', destructive: true },
+        { status: 'no_asistio', label: 'No asistió', destructive: true },
         { status: 'cancelada', label: 'Cancelar cita', destructive: true },
     ],
     confirmada: [
-        { status: 'atendida', label: 'Marcar como atendida' },
-        { status: 'no_asistio', label: 'Marcar no asistió', destructive: true },
+        { status: 'atendida', label: 'Asistió' },
+        { status: 'no_asistio', label: 'No asistió', destructive: true },
         { status: 'cancelada', label: 'Cancelar cita', destructive: true },
     ],
 };
@@ -271,10 +272,10 @@ export default function AppointmentShow({ appointment, can }: Props) {
                                             }}
                                         >
                                             {action.status === 'confirmada' && (
-                                                <Check className="size-4" />
+                                                <CalendarClock className="size-4" />
                                             )}
                                             {action.status === 'atendida' && (
-                                                <Stethoscope className="size-4" />
+                                                <Check className="size-4" />
                                             )}
                                             {action.status === 'cancelada' && (
                                                 <X className="size-4" />

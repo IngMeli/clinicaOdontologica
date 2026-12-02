@@ -65,7 +65,8 @@ class AppointmentManagementTest extends TestCase
                 ->where('appointments.0.patient_id', $patient->id)
                 ->where('appointments.0.doctor_id', $doctor->id)
                 ->where('filters.week', $scheduledAt->startOfWeek()->toDateString())
-                ->where('can.create', true));
+                ->where('can.create', true)
+                ->where('can.change_status', true));
     }
 
     public function test_appointments_can_be_registered_for_past_dates_and_times(): void
@@ -216,7 +217,7 @@ class AppointmentManagementTest extends TestCase
         ]);
     }
 
-    public function test_status_transitions_are_validated_and_attended_appointment_creates_consultation(): void
+    public function test_direct_attendance_creates_consultation_and_invalid_transitions_are_rejected(): void
     {
         $doctorUser = $this->userWithRole(RoleName::Doctor);
         $patient = Patient::factory()->create();
@@ -229,12 +230,54 @@ class AppointmentManagementTest extends TestCase
         ]);
 
         $this->actingAs($doctorUser)
-            ->from(route('appointments.show', $appointment))
             ->patch(route('appointments.status', $appointment), [
                 'status' => AppointmentStatus::Atendida->value,
             ])
+            ->assertRedirect();
+
+        $consultation = Consultation::query()->firstOrFail();
+
+        $this->assertMatchesRegularExpression('/^CON-\d{4}$/', (string) $consultation->code);
+        $this->assertSame($patient->id, $consultation->patient_id);
+        $this->assertSame($doctor->id, $consultation->doctor_id);
+        $this->assertSame($appointment->id, $consultation->appointment_id);
+        $this->assertSame('abierta', $consultation->status->value);
+        $this->assertSame(
+            AppointmentStatus::Atendida,
+            $appointment->fresh()->status,
+        );
+
+        $this->assertSame(
+            $appointment->scheduled_at->toDateTimeString(),
+            $consultation->consulted_at?->toDateTimeString(),
+        );
+
+        $this->actingAs($doctorUser)
+            ->from(route('appointments.show', $appointment))
+            ->patch(route('appointments.status', $appointment), [
+                'status' => AppointmentStatus::Confirmada->value,
+            ])
             ->assertRedirect(route('appointments.show', $appointment))
             ->assertSessionHasErrors('status');
+
+        $this->actingAs($doctorUser)
+            ->post(route('appointments.consultation', $appointment))
+            ->assertRedirect();
+
+        $this->assertSame(1, Consultation::query()->count());
+    }
+
+    public function test_appointment_can_be_confirmed_before_attendance(): void
+    {
+        $doctorUser = $this->userWithRole(RoleName::Doctor);
+        $patient = Patient::factory()->create();
+        $doctor = Doctor::factory()->create(['user_id' => $doctorUser->id]);
+        $appointment = Appointment::factory()->create([
+            'patient_id' => $patient->id,
+            'doctor_id' => $doctor->id,
+            'scheduled_at' => now()->addDay(),
+            'status' => AppointmentStatus::Programada,
+        ]);
 
         $this->actingAs($doctorUser)
             ->patch(route('appointments.status', $appointment), [
@@ -253,23 +296,10 @@ class AppointmentManagementTest extends TestCase
             ])
             ->assertRedirect();
 
-        $consultation = Consultation::query()->firstOrFail();
-
-        $this->assertMatchesRegularExpression('/^CON-\d{4}$/', (string) $consultation->code);
-        $this->assertSame($patient->id, $consultation->patient_id);
-        $this->assertSame($doctor->id, $consultation->doctor_id);
-        $this->assertSame($appointment->id, $consultation->appointment_id);
-        $this->assertSame('abierta', $consultation->status->value);
-
         $this->assertSame(
-            $appointment->scheduled_at->toDateTimeString(),
-            $consultation->consulted_at?->toDateTimeString(),
+            AppointmentStatus::Atendida,
+            $appointment->fresh()->status,
         );
-
-        $this->actingAs($doctorUser)
-            ->post(route('appointments.consultation', $appointment))
-            ->assertRedirect();
-
         $this->assertSame(1, Consultation::query()->count());
     }
 

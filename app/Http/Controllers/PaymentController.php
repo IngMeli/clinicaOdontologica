@@ -11,6 +11,7 @@ use App\Models\Payment;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\PaymentService;
+use App\Support\Permissions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -35,9 +36,12 @@ class PaymentController extends Controller
         $type = $request->string('type')->toString();
         $from = $request->string('from')->toString();
         $to = $request->string('to')->toString();
+        $user = $request->user();
+        $pharmacyOnly = $user instanceof User && $user->isLimitedToPharmacyPayments();
 
         $payments = Payment::query()
             ->with(['patient', 'method', 'receipt', 'creator'])
+            ->when($pharmacyOnly, fn ($query) => $query->where('type', PaymentType::Farmacia->value))
             ->when($search !== '', fn ($query) => $query->where(
                 fn ($query) => $query
                     ->whereRaw('lower(reference) like ?', [$like])
@@ -55,10 +59,16 @@ class PaymentController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        $paidBase = Payment::query()->where('status', PaymentStatus::Pagado->value);
+        $paidBase = Payment::query()
+            ->where('status', PaymentStatus::Pagado->value)
+            ->when($pharmacyOnly, fn ($query) => $query->where('type', PaymentType::Farmacia->value));
 
         return Inertia::render('payments/index', [
             'payments' => $payments,
+            'pharmacyOnly' => $pharmacyOnly,
+            'canCreate' => $request->user()?->can(Permissions::PAYMENTS_CREATE) ?? false,
+            'canViewPlans' => ! $pharmacyOnly
+                && ($request->user()?->can(Permissions::PAYMENTS_VIEW) ?? false),
             'filters' => [
                 'search' => $search,
                 'status' => $status,
@@ -75,9 +85,11 @@ class PaymentController extends Controller
                     ->sum('amount'),
                 'pending_amount' => (float) Payment::query()
                     ->where('status', PaymentStatus::Pendiente->value)
+                    ->when($pharmacyOnly, fn ($query) => $query->where('type', PaymentType::Farmacia->value))
                     ->sum('amount'),
                 'pending_count' => Payment::query()
                     ->where('status', PaymentStatus::Pendiente->value)
+                    ->when($pharmacyOnly, fn ($query) => $query->where('type', PaymentType::Farmacia->value))
                     ->count(),
             ],
             'types' => array_map(

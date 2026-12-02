@@ -175,9 +175,16 @@ final class Permissions
                 self::INVENTORY_VIEW,
                 self::PAYMENTS_VIEW, self::PAYMENTS_CREATE,
                 self::PAYMENT_METHODS_VIEW, self::PAYMENT_METHODS_MANAGE,
-                self::PHARMACY_VIEW, self::PHARMACY_CREATE,
+                self::PHARMACY_VIEW,
                 self::REPORTS_VIEW,
                 self::SPECIALTIES_VIEW,
+            ],
+            RoleName::EncargadoFarmacia => [
+                self::DASHBOARD_VIEW,
+                self::INVENTORY_VIEW, self::INVENTORY_MANAGE,
+                self::PAYMENTS_VIEW, self::PAYMENTS_MANAGE,
+                self::PAYMENT_METHODS_VIEW,
+                self::PHARMACY_VIEW, self::PHARMACY_CREATE, self::PHARMACY_MANAGE,
             ],
             RoleName::Paciente => [
                 self::PORTAL_ACCESS, self::PORTAL_HISTORY, self::PORTAL_APPOINTMENTS,

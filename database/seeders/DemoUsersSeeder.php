@@ -46,6 +46,12 @@ class DemoUsersSeeder extends Seeder
                 'role' => RoleName::Secretaria,
             ],
             [
+                'name' => 'Farmacéutica Encargada',
+                'email' => 'farmacia@clinica.test',
+                'phone' => '70000007',
+                'role' => RoleName::EncargadoFarmacia,
+            ],
+            [
                 'name' => 'María López',
                 'email' => 'paciente@clinica.test',
                 'phone' => '70000006',

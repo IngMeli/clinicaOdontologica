@@ -25,6 +25,7 @@ const roleLabels: Record<string, string> = {
     encargado: 'Encargado',
     doctor: 'Doctor',
     secretaria: 'Secretaria',
+    encargado_farmacia: 'Encargado de farmacia (farmacéutico/a)',
     paciente: 'Paciente',
 };
 

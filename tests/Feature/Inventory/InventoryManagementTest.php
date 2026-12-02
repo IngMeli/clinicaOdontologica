@@ -152,6 +152,31 @@ class InventoryManagementTest extends TestCase
                 ->has('suppliers'));
     }
 
+    public function test_pharmacy_manager_can_manage_inventory(): void
+    {
+        $pharmacist = $this->userWithRole(RoleName::EncargadoFarmacia);
+
+        $this->actingAs($pharmacist)
+            ->get(route('inventory.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('inventory/index')
+                ->where('canManage', true));
+
+        $this->actingAs($pharmacist)
+            ->post(route('inventory.store'), [
+                'sku' => 'FARMA-001',
+                'name' => 'Producto de farmacia',
+                'unit' => 'unidad',
+                'min_stock' => 2,
+                'sale_price' => 25,
+                'initial_stock' => 4,
+            ])
+            ->assertRedirect(route('inventory.index'));
+
+        $this->assertDatabaseHas('products', ['sku' => 'FARMA-001']);
+    }
+
     private function userWithRole(RoleName $role): User
     {
         $user = User::factory()->create(['active' => true]);

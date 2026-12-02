@@ -45,8 +45,23 @@ class TransversalPagesTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('audit/index')
+                ->has('totals')
                 ->has('loginAttempts')
-                ->has('recentAccess'));
+                ->has('recentAccess')
+                ->has('actionLog'));
+
+        $this->actingAs($admin)
+            ->get(route('audit.print'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('audit/print')
+                ->has('generatedAt')
+                ->has('totals')
+                ->has('loginAttempts')
+                ->has('accessLogs')
+                ->has('actionLog')
+                ->has('topResources')
+                ->has('topPages'));
 
         $this->actingAs($admin)
             ->get(route('patients.index'))
@@ -96,6 +111,10 @@ class TransversalPagesTest extends TestCase
 
         $this->actingAs($doctor)
             ->get(route('audit.index'))
+            ->assertForbidden();
+
+        $this->actingAs($doctor)
+            ->get(route('audit.print'))
             ->assertForbidden();
 
         $this->actingAs($doctor)
