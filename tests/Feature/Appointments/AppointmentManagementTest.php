@@ -216,7 +216,7 @@ class AppointmentManagementTest extends TestCase
         ]);
     }
 
-    public function test_status_transitions_are_validated_and_consultation_can_be_started(): void
+    public function test_status_transitions_are_validated_and_attended_appointment_creates_consultation(): void
     {
         $doctorUser = $this->userWithRole(RoleName::Doctor);
         $patient = Patient::factory()->create();
@@ -253,10 +253,6 @@ class AppointmentManagementTest extends TestCase
             ])
             ->assertRedirect();
 
-        $this->actingAs($doctorUser)
-            ->post(route('appointments.consultation', $appointment))
-            ->assertRedirect(route('consultations.show', Consultation::query()->firstOrFail()));
-
         $consultation = Consultation::query()->firstOrFail();
 
         $this->assertMatchesRegularExpression('/^CON-\d{4}$/', (string) $consultation->code);
@@ -264,6 +260,47 @@ class AppointmentManagementTest extends TestCase
         $this->assertSame($doctor->id, $consultation->doctor_id);
         $this->assertSame($appointment->id, $consultation->appointment_id);
         $this->assertSame('abierta', $consultation->status->value);
+
+        $this->assertSame(
+            $appointment->scheduled_at->toDateTimeString(),
+            $consultation->consulted_at?->toDateTimeString(),
+        );
+
+        $this->actingAs($doctorUser)
+            ->post(route('appointments.consultation', $appointment))
+            ->assertRedirect();
+
+        $this->assertSame(1, Consultation::query()->count());
+    }
+
+    public function test_backfill_command_creates_consultations_for_attended_appointments(): void
+    {
+        $patient = Patient::factory()->create();
+        $doctor = Doctor::factory()->create();
+        $appointment = Appointment::factory()->create([
+            'patient_id' => $patient->id,
+            'doctor_id' => $doctor->id,
+            'scheduled_at' => now()->subDay(),
+            'status' => AppointmentStatus::Atendida,
+        ]);
+
+        $this->assertSame(0, Consultation::query()->count());
+
+        $this->artisan('consultations:backfill')
+            ->expectsOutputToContain('1 consultas creadas')
+            ->assertSuccessful();
+
+        $consultation = Consultation::query()->firstOrFail();
+
+        $this->assertSame($appointment->id, $consultation->appointment_id);
+        $this->assertSame($patient->id, $consultation->patient_id);
+        $this->assertSame($doctor->id, $consultation->doctor_id);
+
+        $this->artisan('consultations:backfill')
+            ->expectsOutputToContain('0 consultas creadas')
+            ->assertSuccessful();
+
+        $this->assertSame(1, Consultation::query()->count());
     }
 
     public function test_a_doctor_only_sees_their_own_agenda_and_cannot_schedule_for_another_doctor(): void

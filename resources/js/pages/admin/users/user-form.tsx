@@ -7,6 +7,7 @@ import {
     UserRound,
 } from 'lucide-react';
 import type { FormEvent } from 'react';
+import PasswordInput from '@/components/password-input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -126,9 +127,8 @@ export function UserForm({ user, roles, specialties }: Props) {
                         <Label htmlFor="password">
                             {user ? 'Nueva contraseña' : 'Contraseña *'}
                         </Label>
-                        <Input
+                        <PasswordInput
                             id="password"
-                            type="password"
                             value={form.data.password}
                             onChange={(event) =>
                                 form.setData('password', event.target.value)
@@ -147,9 +147,8 @@ export function UserForm({ user, roles, specialties }: Props) {
                         <Label htmlFor="password_confirmation">
                             Confirmar contraseña
                         </Label>
-                        <Input
+                        <PasswordInput
                             id="password_confirmation"
-                            type="password"
                             value={form.data.password_confirmation}
                             onChange={(event) =>
                                 form.setData(

@@ -334,6 +334,38 @@ class AdministrationTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_admin_can_create_a_patient_user_who_can_log_in_and_reach_the_portal(): void
+    {
+        $admin = $this->userWithRole(RoleName::Administrador);
+
+        $this->actingAs($admin)
+            ->post(route('admin.users.store'), [
+                'name' => 'Paciente Nuevo',
+                'email' => 'paciente.nuevo@example.com',
+                'phone' => '70000000',
+                'password' => 'password',
+                'password_confirmation' => 'password',
+                'roles' => [RoleName::Paciente->value],
+            ])
+            ->assertRedirect(route('admin.users.index'));
+
+        $patientUser = User::query()->where('email', 'paciente.nuevo@example.com')->firstOrFail();
+
+        $this->assertTrue($patientUser->active);
+        $this->assertNotNull($patientUser->email_verified_at);
+        $this->assertTrue($patientUser->hasRole(RoleName::Paciente->value));
+        $this->assertNotNull($patientUser->patient);
+
+        $this->post(route('logout'));
+
+        $this->post(route('login.store'), [
+            'email' => 'paciente.nuevo@example.com',
+            'password' => 'password',
+        ])->assertRedirect(route('patient.dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($patientUser);
+    }
+
     private function userWithRole(RoleName $role): User
     {
         $user = User::factory()->create(['active' => true]);

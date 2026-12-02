@@ -3,22 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AppointmentStatus;
-use App\Enums\ConsultationStatus;
 use App\Http\Requests\Appointments\StoreAppointmentRequest;
 use App\Http\Requests\Appointments\UpdateAppointmentRequest;
 use App\Models\Appointment;
-use App\Models\Consultation;
 use App\Models\Doctor;
 use App\Models\Patient;
 use App\Models\User;
+use App\Services\AppointmentConsultationService;
 use App\Services\AppointmentScheduler;
 use App\Services\AuditLogger;
-use App\Services\DocumentNumberService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -30,7 +27,7 @@ class AppointmentController extends Controller
 {
     public function __construct(
         private readonly AppointmentScheduler $scheduler,
-        private readonly DocumentNumberService $documents,
+        private readonly AppointmentConsultationService $consultations,
         private readonly AuditLogger $audit,
     ) {}
 
@@ -188,6 +185,22 @@ class AppointmentController extends Controller
             'status' => $status->value,
         ]);
 
+        if ($status === AppointmentStatus::Atendida) {
+            $consultation = $this->consultations->startFromAppointment($appointment);
+
+            $this->audit->log('Consulta generada desde cita atendida', $consultation, [
+                'appointment_id' => $appointment->id,
+                'code' => $consultation->code,
+            ]);
+
+            Inertia::flash('toast', [
+                'type' => 'success',
+                'message' => 'Cita atendida. Se generó la consulta '.$consultation->code.'.',
+            ]);
+
+            return back();
+        }
+
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => 'Estado de la cita actualizado.',
@@ -217,17 +230,7 @@ class AppointmentController extends Controller
             return back();
         }
 
-        $consultation = DB::transaction(function () use ($appointment): Consultation {
-            return Consultation::query()->create([
-                'code' => $this->documents->next(Consultation::class, 'code', 'CON'),
-                'patient_id' => $appointment->patient_id,
-                'doctor_id' => $appointment->doctor_id,
-                'appointment_id' => $appointment->id,
-                'consulted_at' => now(),
-                'reason' => $appointment->reason ?: 'Consulta odontológica',
-                'status' => ConsultationStatus::Abierta->value,
-            ]);
-        });
+        $consultation = $this->consultations->startFromAppointment($appointment);
 
         $this->audit->log('Consulta iniciada desde cita', $consultation, [
             'appointment_id' => $appointment->id,

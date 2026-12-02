@@ -24,9 +24,13 @@ use App\Http\Controllers\TreatmentPlanController;
 use App\Support\Permissions;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
+})->name('home');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::prefix('pacientes')->name('patients.')->group(function () {
@@ -373,7 +377,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 });
 
-Route::middleware(['auth', 'verified', 'role:paciente'])
+Route::middleware(['auth', 'role:paciente'])
     ->prefix('portal')
     ->name('patient.')
     ->group(function () {

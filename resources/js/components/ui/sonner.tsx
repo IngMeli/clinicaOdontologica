@@ -1,15 +1,15 @@
 import { useFlashToast } from '@/hooks/use-flash-toast';
-import { useAppearance } from '@/hooks/use-appearance';
+import { usePreferences } from '@/hooks/use-preferences';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
 
 function Toaster({ ...props }: ToasterProps) {
-    const { appearance } = useAppearance();
+    const { resolvedMode } = usePreferences();
 
     useFlashToast();
 
     return (
         <Sonner
-            theme={appearance}
+            theme={resolvedMode}
             className="toaster group"
             position="bottom-right"
             style={

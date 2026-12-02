@@ -128,6 +128,16 @@ export default function AppointmentShow({ appointment, can }: Props) {
                                     </Link>
                                 </Button>
                             )}
+                            {appointment.consultation && (
+                                <Button asChild>
+                                    <Link
+                                        href={`/consultas/${appointment.consultation.id}`}
+                                    >
+                                        <Stethoscope className="size-4" />
+                                        Ver consulta
+                                    </Link>
+                                </Button>
+                            )}
                             {canStartConsultation && (
                                 <Button
                                     onClick={startConsultation}
