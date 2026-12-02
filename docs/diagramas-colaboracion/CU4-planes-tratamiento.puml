@@ -1,0 +1,79 @@
+@startuml CU4_Planes_Tratamiento
+skinparam backgroundColor #F8FAFC
+skinparam shadowing false
+skinparam defaultFontName "Verdana"
+skinparam defaultFontSize 12
+skinparam roundcorner 10
+skinparam actorStyle awesome
+skinparam object {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+  FontColor #0F172A
+}
+skinparam database {
+  BackgroundColor #ECFDF5
+  BorderColor #0F766E
+  FontColor #064E3B
+}
+skinparam control {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+  FontColor #1E3A8A
+}
+skinparam boundary {
+  BackgroundColor #FFF7ED
+  BorderColor #EA580C
+  FontColor #7C2D12
+}
+skinparam arrow {
+  Color #475569
+  FontColor #334155
+  Thickness 1.2
+}
+skinparam note {
+  BackgroundColor #FEF9C3
+  BorderColor #CA8A04
+  FontColor #713F12
+}
+skinparam nodesep 55
+skinparam ranksep 55
+
+title CU4 · Gestión de Planes de Tratamiento\nHistorial y Recetas
+
+actor "Doctor" as DOC
+boundary "Pantalla de Planes y Recetas\n/planes-tratamiento · /recetas" as UI
+control "TreatmentPlanController\n+ PrescriptionController" as PC
+control "TreatmentPlanManager\n+ DocumentNumberService" as SVC
+control "AuditLogger" as AUD
+database "Patient / Treatment" as PAT
+database "TreatmentPlan\n+ TreatmentPlanItem" as PLAN
+database "Prescription\n+ PrescriptionItem" as REC
+database "activity_log" as LOG
+
+DOC --> UI : 1: abre historial del paciente
+UI --> PC : 2: GET /planes-tratamiento
+PC --> PLAN : 3: carga planes, items y avances
+PC --> REC : 4: carga recetas del paciente
+PC ..> UI : 5: muestra historial clínico
+DOC --> UI : 6: crea plan y agrega procedimientos
+UI --> PC : 7: POST /planes-tratamiento + items
+PC --> SVC : 8: valida borrador y recalcula total
+SVC --> PLAN : 9: guarda plan, items y subtotales
+DOC --> UI : 10: aprueba, inicia o completa el plan
+UI --> PC : 11: PATCH /planes-tratamiento/{plan}/estado
+PC --> SVC : 12: valida transición y fechas
+SVC --> PLAN : 13: actualiza estado y avance
+DOC --> UI : 14: emite receta médica
+UI --> PC : 15: POST /recetas
+PC --> SVC : 16: genera número y valida items
+SVC --> REC : 17: guarda receta e indicaciones
+PC --> AUD : 18: audita plan y receta
+AUD --> LOG : 19: persiste auditoría
+
+note right of UI
+  Un plan solo se aprueba con al menos un
+  procedimiento. El historial conserva
+  planes, avances y recetas del paciente.
+end note
+
+@enduml

@@ -1,0 +1,72 @@
+@startuml CU2_Especialidades_Horarios
+skinparam backgroundColor #F8FAFC
+skinparam shadowing false
+skinparam defaultFontName "Verdana"
+skinparam defaultFontSize 12
+skinparam roundcorner 10
+skinparam actorStyle awesome
+skinparam object {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+  FontColor #0F172A
+}
+skinparam database {
+  BackgroundColor #ECFDF5
+  BorderColor #0F766E
+  FontColor #064E3B
+}
+skinparam control {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+  FontColor #1E3A8A
+}
+skinparam boundary {
+  BackgroundColor #FFF7ED
+  BorderColor #EA580C
+  FontColor #7C2D12
+}
+skinparam arrow {
+  Color #475569
+  FontColor #334155
+  Thickness 1.2
+}
+skinparam note {
+  BackgroundColor #FEF9C3
+  BorderColor #CA8A04
+  FontColor #713F12
+}
+skinparam nodesep 55
+skinparam ranksep 55
+
+title CU2 · Gestión de Especialidades y Horarios\nEncargado / Administrador
+
+actor "Encargado /\nAdministrador" as ADM
+boundary "Pantalla de Especialidades\n/admin/especialidades" as UI
+control "SpecialtyController\n+ DoctorScheduleController" as SC
+control "AuditLogger" as AUD
+database "Specialty" as SPE
+database "Doctor" as DOC
+database "DoctorSchedule" as SCH
+database "activity_log" as LOG
+
+ADM --> UI : 1: abre especialidades y horarios
+UI --> SC : 2: GET /admin/especialidades
+SC --> SPE : 3: lista especialidades activas
+SC --> DOC : 4: carga doctores de la especialidad
+SC ..> UI : 5: devuelve catálogo y horarios
+ADM --> UI : 6: crea o edita especialidad
+UI --> SC : 7: POST / PUT especialidad
+SC --> SPE : 8: valida y guarda la especialidad
+ADM --> UI : 9: asigna horario al doctor
+UI --> SC : 10: POST / PUT horario
+SC --> SCH : 11: valida solapamiento y guarda turno
+SC --> AUD : 12: registra la operación
+AUD --> LOG : 13: persiste auditoría
+SC ..> UI : 14: confirma el cambio de horario
+
+note right of UI
+  Reglas: horario activo asociado a un doctor,
+  dentro de su disponibilidad y sin solapamiento.
+end note
+
+@enduml

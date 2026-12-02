@@ -1,0 +1,67 @@
+@startuml CU1_Gestion_Usuarios
+skinparam backgroundColor #F8FAFC
+skinparam shadowing false
+skinparam defaultFontName "Verdana"
+skinparam defaultFontSize 12
+skinparam roundcorner 10
+skinparam actorStyle awesome
+skinparam object {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+  FontColor #0F172A
+}
+skinparam database {
+  BackgroundColor #ECFDF5
+  BorderColor #0F766E
+  FontColor #064E3B
+}
+skinparam control {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+  FontColor #1E3A8A
+}
+skinparam boundary {
+  BackgroundColor #FFF7ED
+  BorderColor #EA580C
+  FontColor #7C2D12
+}
+skinparam arrow {
+  Color #475569
+  FontColor #334155
+  Thickness 1.2
+}
+skinparam note {
+  BackgroundColor #FEF9C3
+  BorderColor #CA8A04
+  FontColor #713F12
+}
+skinparam nodesep 55
+skinparam ranksep 55
+
+title CU1 · Gestión de Usuarios\nEncargado / Administrador
+
+actor "Encargado /\nAdministrador" as ADM
+boundary "Pantalla de Usuarios\n/admin/usuarios" as UI
+control "UserController\n+ RoleController\n+ MenuItemController" as UC
+control "AuditLogger" as AUD
+database "User" as U
+database "Role / Permission" as R
+database "MenuItem" as M
+database "activity_log" as LOG
+
+ADM --> UI : 1: abre gestión de usuarios
+UI --> UC : 2: GET / POST / PUT / PATCH
+UC --> U : 3: consulta, crea o actualiza
+UC --> R : 4: asigna rol y permisos
+UC --> M : 5: recalcula menú dinámico
+UC --> AUD : 6: registra acción
+AUD --> LOG : 7: persiste auditoría
+UC ..> UI : 8: devuelve vista y confirmación
+
+note right of UI
+  Precondición: sesión autenticada (Fortify).
+  Permisos: users.view, users.manage,
+  roles.view, roles.manage, menu.manage.
+end note
+
+@enduml

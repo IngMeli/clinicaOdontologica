@@ -1,0 +1,72 @@
+@startuml CU8_Reportes_Estadisticas
+skinparam backgroundColor #F8FAFC
+skinparam shadowing false
+skinparam defaultFontName "Verdana"
+skinparam defaultFontSize 12
+skinparam roundcorner 10
+skinparam actorStyle awesome
+skinparam object {
+  BackgroundColor #FFFFFF
+  BorderColor #94A3B8
+  FontColor #0F172A
+}
+skinparam database {
+  BackgroundColor #ECFDF5
+  BorderColor #0F766E
+  FontColor #064E3B
+}
+skinparam control {
+  BackgroundColor #EFF6FF
+  BorderColor #2563EB
+  FontColor #1E3A8A
+}
+skinparam boundary {
+  BackgroundColor #FFF7ED
+  BorderColor #EA580C
+  FontColor #7C2D12
+}
+skinparam arrow {
+  Color #475569
+  FontColor #334155
+  Thickness 1.2
+}
+skinparam note {
+  BackgroundColor #FEF9C3
+  BorderColor #CA8A04
+  FontColor #713F12
+}
+skinparam nodesep 55
+skinparam ranksep 55
+
+title CU8 · Reportes y Estadísticas\nEncargado / Administrador
+
+actor "Encargado /\nAdministrador" as ADM
+boundary "Pantalla de Reportes\n/reportes" as UI
+control "ReportController" as RC
+control "ReportService" as RS
+database "Payment / PharmacySale" as PAY
+database "Appointment / Consultation" as CLI
+database "Product / TreatmentPlanItem" as INV
+database "Patient" as PAT
+
+ADM --> UI : 1: selecciona rango de fechas
+UI --> RC : 2: GET /reportes?from=...&to=...
+RC --> RS : 3: build(from, to)
+RS --> PAY : 4: suma ingresos y ventas
+RS --> CLI : 5: cuenta citas y consultas
+RS --> INV : 6: consulta stock y tratamientos
+RS --> PAT : 7: cuenta pacientes nuevos
+RS ..> RC : 8: devuelve métricas agregadas
+RS ..> RC : 9: devuelve series para gráficos
+RC ..> UI : 10: renderiza reporte Inertia
+ADM --> UI : 11: cambia filtros o rango
+UI --> RC : 12: recalcula el reporte
+
+note right of UI
+  Indicadores: ingresos, ticket promedio,
+  ventas de farmacia, pacientes nuevos,
+  citas, consultas, cuotas pendientes
+  y productos con stock bajo.
+end note
+
+@enduml
