@@ -4,17 +4,24 @@ import {
     CalendarClock,
     Check,
     ClipboardList,
+    Loader2,
     Lock,
     Pencil,
     Pill,
     Plus,
+    Printer,
     Save,
     Stethoscope,
     UserRound,
 } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { OdontogramChart } from '@/components/odontogram-chart';
+import {
+    OdontogramChart,
+    conditionColor,
+    type PendingOdontogramEntry,
+    type ToothSurface,
+} from '@/components/odontogram-chart';
 import { PageHeader } from '@/components/page-header';
 import { StatusBadge } from '@/components/status-badge';
 import { Button } from '@/components/ui/button';
@@ -34,7 +41,6 @@ import type {
     Consultation,
     OdontogramConditionOption,
     OdontogramEntry,
-    OdontogramFormData,
     Prescription,
     TreatmentPlan,
 } from '@/types';
@@ -58,25 +64,14 @@ type Props = {
     };
 };
 
-const surfaceOptions = [
-    { value: 'oclusal', label: 'Oclusal' },
-    { value: 'mesial', label: 'Mesial' },
-    { value: 'distal', label: 'Distal' },
-    { value: 'vestibular', label: 'Vestibular' },
-    { value: 'lingual', label: 'Lingual / palatino' },
+const quickConditionValues = [
+    'caries',
+    'obturado',
+    'corona',
+    'endodoncia',
+    'extraido',
+    'sano',
 ];
-
-const conditionStyles: Record<string, string> = {
-    sano: 'text-emerald-700',
-    caries: 'text-red-700',
-    obturado: 'text-sky-700',
-    corona: 'text-amber-700',
-    extraido: 'text-slate-500',
-    endodoncia: 'text-violet-700',
-    implante: 'text-teal-700',
-    sellante: 'text-cyan-700',
-    fractura: 'text-orange-700',
-};
 
 function EmptyState({ message }: { message: string }) {
     return (
@@ -95,14 +90,16 @@ export default function ConsultationShow({
     conditions,
     can,
 }: Props) {
-    const [selectedTooth, setSelectedTooth] = useState<number | null>(null);
+    const [activeCondition, setActiveCondition] = useState('caries');
+    const [extraCondition, setExtraCondition] = useState('');
     const [confirmClose, setConfirmClose] = useState(false);
     const [processing, setProcessing] = useState(false);
 
-    const form = useForm<OdontogramFormData>({
-        tooth: '',
-        surface: '',
-        condition: 'caries',
+    const form = useForm<{
+        entries: PendingOdontogramEntry[];
+        notes: string;
+    }>({
+        entries: [],
         notes: '',
     });
 
@@ -110,21 +107,61 @@ export default function ConsultationShow({
         conditions.map((condition) => [condition.value, condition.label]),
     );
 
-    const selectTooth = (tooth: number) => {
-        setSelectedTooth(tooth);
-        form.setData('tooth', String(tooth));
-    };
+    const labelForCondition = (value: string) =>
+        conditionLabels.get(value) ?? value.replaceAll('_', ' ');
 
-    const submitOdontogram = () => {
-        if (!form.data.tooth) {
+    const quickConditions = quickConditionValues.map((value) => ({
+        value,
+        label: labelForCondition(value),
+    }));
+
+    const extraConditions = conditions.filter(
+        (condition) => !quickConditionValues.includes(condition.value),
+    );
+
+    const odontogramError =
+        (form.errors as Record<string, string | undefined>).entries ??
+        (form.errors as Record<string, string | undefined>).notes ??
+        (form.errors as Record<string, string | undefined>).consultation;
+
+    const handleSurfaceClick = (tooth: number, surface: ToothSurface) => {
+        const entries = form.data.entries;
+        const existing = entries.find(
+            (entry) => entry.tooth === tooth && entry.surface === surface,
+        );
+
+        if (existing?.condition === activeCondition) {
+            form.setData(
+                'entries',
+                entries.filter((entry) => entry !== existing),
+            );
+
             return;
         }
 
-        form.post(odontogramRoute.store(consultation.id).url, {
+        form.setData(
+            'entries',
+            existing
+                ? entries.map((entry) =>
+                      entry === existing
+                          ? { ...entry, condition: activeCondition }
+                          : entry,
+                  )
+                : [...entries, { tooth, surface, condition: activeCondition }],
+        );
+    };
+
+    const submitOdontogram = () => {
+        if (form.data.entries.length === 0) {
+            return;
+        }
+
+        form.post(odontogramRoute.batch(consultation.id).url, {
             preserveScroll: true,
             onSuccess: () => {
-                form.reset('notes');
-                form.setData('condition', 'caries');
+                form.reset();
+                setActiveCondition('caries');
+                setExtraCondition('');
             },
         });
     };
@@ -338,162 +375,181 @@ export default function ConsultationShow({
                 {can.view_odontogram && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Odontograma</CardTitle>
-                            <CardDescription>
-                                Estado más reciente por pieza y superficie. Cada
-                                cambio conserva su historial.
-                            </CardDescription>
+                            <div className="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <CardTitle>Odontograma</CardTitle>
+                                    <CardDescription>
+                                        Estado más reciente por pieza y
+                                        superficie. Cada guardado conserva el
+                                        registro anterior.
+                                    </CardDescription>
+                                </div>
+                                <Button variant="outline" size="sm" asChild>
+                                    <Link
+                                        href={odontogramRoute.print.url(
+                                            consultation.id,
+                                        )}
+                                        target="_blank"
+                                    >
+                                        <Printer className="size-4" />
+                                        Imprimir historial
+                                    </Link>
+                                </Button>
+                            </div>
                         </CardHeader>
                         <CardContent className="space-y-5">
-                            <OdontogramChart
-                                entries={odontogram}
-                                selectedTooth={selectedTooth}
-                                onSelectTooth={
-                                    can.manage_odontogram
-                                        ? selectTooth
-                                        : undefined
-                                }
-                            />
-
                             {can.manage_odontogram && (
-                                <div className="space-y-3 rounded-lg border bg-muted/20 p-3">
-                                    <div className="flex flex-wrap items-center justify-between gap-2">
-                                        <p className="text-sm font-medium">
-                                            Registrar hallazgo
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {selectedTooth
-                                                ? `Pieza ${selectedTooth} seleccionada`
-                                                : 'Selecciona una pieza del odontograma'}
-                                        </p>
-                                    </div>
-
-                                    <div className="grid gap-3 md:grid-cols-4">
-                                        <div className="space-y-1">
-                                            <Label htmlFor="tooth">
-                                                Pieza *
-                                            </Label>
-                                            <Input
-                                                id="tooth"
-                                                type="number"
-                                                min={11}
-                                                max={85}
-                                                value={form.data.tooth}
-                                                onChange={(event) => {
-                                                    form.setData(
-                                                        'tooth',
-                                                        event.target.value,
-                                                    );
-                                                    setSelectedTooth(
-                                                        Number(
-                                                            event.target.value,
-                                                        ) || null,
-                                                    );
-                                                }}
-                                                aria-invalid={Boolean(
-                                                    form.errors.tooth,
-                                                )}
-                                            />
-                                            <p className="text-[10px] text-muted-foreground">
-                                                Permanente 11-48 · Temporal
-                                                51-85
-                                            </p>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label htmlFor="surface">
-                                                Superficie
-                                            </Label>
+                                <div className="space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {quickConditions.map((option) => (
+                                                <button
+                                                    key={option.value}
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setActiveCondition(
+                                                            option.value,
+                                                        );
+                                                        setExtraCondition('');
+                                                    }}
+                                                    className={
+                                                        activeCondition ===
+                                                        option.value
+                                                            ? 'flex items-center gap-2 rounded-full border border-primary bg-primary/10 px-3 py-1.5 text-xs font-medium text-foreground transition-colors'
+                                                            : 'flex items-center gap-2 rounded-full border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent'
+                                                    }
+                                                >
+                                                    <span
+                                                        className="size-2.5 rounded-full"
+                                                        style={{
+                                                            backgroundColor:
+                                                                conditionColor(
+                                                                    option.value,
+                                                                ),
+                                                        }}
+                                                    />
+                                                    {option.label}
+                                                </button>
+                                            ))}
                                             <select
-                                                id="surface"
-                                                value={form.data.surface}
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'surface',
+                                                value={extraCondition}
+                                                onChange={(event) => {
+                                                    setExtraCondition(
                                                         event.target.value,
-                                                    )
-                                                }
-                                                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                                                    );
+
+                                                    if (event.target.value) {
+                                                        setActiveCondition(
+                                                            event.target.value,
+                                                        );
+                                                    }
+                                                }}
+                                                className="h-8 rounded-full border border-input bg-card px-3 text-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
                                             >
                                                 <option value="">
-                                                    Toda la pieza
+                                                    Más condiciones…
                                                 </option>
-                                                {surfaceOptions.map(
-                                                    (surface) => (
+                                                {extraConditions.map(
+                                                    (condition) => (
                                                         <option
-                                                            key={surface.value}
+                                                            key={
+                                                                condition.value
+                                                            }
                                                             value={
-                                                                surface.value
+                                                                condition.value
                                                             }
                                                         >
-                                                            {surface.label}
+                                                            {condition.label}
                                                         </option>
                                                     ),
                                                 )}
                                             </select>
                                         </div>
-                                        <div className="space-y-1">
-                                            <Label htmlFor="condition">
-                                                Condición *
-                                            </Label>
-                                            <select
-                                                id="condition"
-                                                value={form.data.condition}
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'condition',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-                                            >
-                                                {conditions.map((condition) => (
-                                                    <option
-                                                        key={condition.value}
-                                                        value={condition.value}
-                                                    >
-                                                        {condition.code} ·{' '}
-                                                        {condition.label}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <div className="space-y-1">
-                                            <Label htmlFor="notes">Notas</Label>
-                                            <Input
-                                                id="notes"
-                                                value={form.data.notes}
-                                                onChange={(event) =>
-                                                    form.setData(
-                                                        'notes',
-                                                        event.target.value,
-                                                    )
-                                                }
-                                                placeholder="Detalle opcional"
-                                            />
-                                        </div>
+                                        <p className="text-xs text-muted-foreground">
+                                            Herramienta activa:{' '}
+                                            <span className="font-medium text-foreground">
+                                                {labelForCondition(
+                                                    activeCondition,
+                                                )}
+                                            </span>
+                                        </p>
                                     </div>
 
-                                    {(form.errors.tooth ||
-                                        form.errors.condition ||
-                                        form.errors.surface) && (
+                                    <div className="space-y-1">
+                                        <Label
+                                            htmlFor="odontogram-notes"
+                                            className="text-xs"
+                                        >
+                                            Nota para los hallazgos (opcional)
+                                        </Label>
+                                        <Input
+                                            id="odontogram-notes"
+                                            value={form.data.notes}
+                                            onChange={(event) =>
+                                                form.setData(
+                                                    'notes',
+                                                    event.target.value,
+                                                )
+                                            }
+                                            placeholder="Ej. Lesión visible en cara oclusal"
+                                        />
+                                    </div>
+
+                                    {odontogramError && (
                                         <p className="text-xs text-destructive">
-                                            {form.errors.tooth ??
-                                                form.errors.condition ??
-                                                form.errors.surface}
+                                            {odontogramError}
                                         </p>
                                     )}
+                                </div>
+                            )}
 
-                                    <div className="flex justify-end">
+                            <OdontogramChart
+                                entries={odontogram}
+                                pending={form.data.entries}
+                                onSurfaceClick={
+                                    can.manage_odontogram
+                                        ? handleSurfaceClick
+                                        : undefined
+                                }
+                            />
+
+                            {can.manage_odontogram && (
+                                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 p-3">
+                                    <p className="text-xs text-muted-foreground">
+                                        {form.data.entries.length > 0
+                                            ? `${form.data.entries.length} hallazgo(s) pendiente(s) de guardar`
+                                            : 'Haz clic en una o más superficies del odontograma para registrar hallazgos.'}
+                                    </p>
+                                    <div className="flex items-center gap-2">
+                                        {form.data.entries.length > 0 && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => {
+                                                    form.setData('entries', []);
+                                                    form.setData('notes', '');
+                                                }}
+                                                disabled={form.processing}
+                                            >
+                                                Descartar
+                                            </Button>
+                                        )}
                                         <Button
                                             type="button"
                                             onClick={submitOdontogram}
                                             disabled={
                                                 form.processing ||
-                                                !form.data.tooth
+                                                form.data.entries.length === 0
                                             }
                                         >
-                                            <Save className="size-4" />
-                                            Guardar hallazgo
+                                            {form.processing ? (
+                                                <Loader2 className="size-4 animate-spin" />
+                                            ) : (
+                                                <Save className="size-4" />
+                                            )}
+                                            Guardar nuevo registro de
+                                            odontograma
                                         </Button>
                                     </div>
                                 </div>
@@ -523,13 +579,23 @@ export default function ConsultationShow({
                                                                 {entry.surface}
                                                             </span>
                                                         )}
-                                                        <span
-                                                            className={`ml-2 ${conditionStyles[entry.condition] ?? ''}`}
-                                                        >
+                                                        <span className="ml-2 inline-flex items-center gap-1.5">
+                                                            <span
+                                                                className="size-2 rounded-full"
+                                                                style={{
+                                                                    backgroundColor:
+                                                                        conditionColor(
+                                                                            entry.condition,
+                                                                        ),
+                                                                }}
+                                                            />
                                                             {conditionLabels.get(
                                                                 entry.condition,
                                                             ) ??
-                                                                entry.condition}
+                                                                entry.condition.replaceAll(
+                                                                    '_',
+                                                                    ' ',
+                                                                )}
                                                         </span>
                                                         {entry.notes && (
                                                             <p className="text-xs text-muted-foreground">
@@ -556,118 +622,130 @@ export default function ConsultationShow({
 
                 <div className="grid gap-4 xl:grid-cols-2">
                     {can.view_treatment_plans && (
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center justify-between gap-2">
-                                <div>
-                                    <CardTitle>Planes de tratamiento</CardTitle>
-                                    <CardDescription>
-                                        Propuestas y avance clínico.
-                                    </CardDescription>
-                                </div>
-                                {can.create_treatment_plan && (
-                                    <Button size="sm" variant="outline" asChild>
-                                        <Link
-                                            href={`/planes-tratamiento/crear?patient_id=${consultation.patient_id}&consultation_id=${consultation.id}`}
+                        <Card>
+                            <CardHeader>
+                                <div className="flex items-center justify-between gap-2">
+                                    <div>
+                                        <CardTitle>
+                                            Planes de tratamiento
+                                        </CardTitle>
+                                        <CardDescription>
+                                            Propuestas y avance clínico.
+                                        </CardDescription>
+                                    </div>
+                                    {can.create_treatment_plan && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            asChild
                                         >
-                                            <Plus className="size-4" />
-                                            Nuevo
+                                            <Link
+                                                href={`/planes-tratamiento/crear?patient_id=${consultation.patient_id}&consultation_id=${consultation.id}`}
+                                            >
+                                                <Plus className="size-4" />
+                                                Nuevo
+                                            </Link>
+                                        </Button>
+                                    )}
+                                </div>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                {treatmentPlans.length ? (
+                                    treatmentPlans.map((plan) => (
+                                        <Link
+                                            key={plan.id}
+                                            href={`/planes-tratamiento/${plan.id}`}
+                                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-accent"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {plan.code ??
+                                                        `Plan #${plan.id}`}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {plan.doctor?.user?.name ??
+                                                        'Sin doctor'}{' '}
+                                                    · {plan.items_count ?? 0}{' '}
+                                                    procedimientos
+                                                </p>
+                                            </div>
+                                            <div className="text-right">
+                                                <p className="font-medium">
+                                                    {formatAmount(plan.total)}
+                                                </p>
+                                                <StatusBadge
+                                                    status={plan.status}
+                                                />
+                                            </div>
                                         </Link>
-                                    </Button>
+                                    ))
+                                ) : (
+                                    <EmptyState message="Sin planes asociados a esta consulta." />
                                 )}
-                            </div>
-                        </CardHeader>
-                        <CardContent className="space-y-2">
-                            {treatmentPlans.length ? (
-                                treatmentPlans.map((plan) => (
-                                    <Link
-                                        key={plan.id}
-                                        href={`/planes-tratamiento/${plan.id}`}
-                                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-accent"
-                                    >
-                                        <div>
-                                            <p className="font-medium">
-                                                {plan.code ??
-                                                    `Plan #${plan.id}`}
-                                            </p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {plan.doctor?.user?.name ??
-                                                    'Sin doctor'}{' '}
-                                                · {plan.items_count ?? 0}{' '}
-                                                procedimientos
-                                            </p>
-                                        </div>
-                                        <div className="text-right">
-                                            <p className="font-medium">
-                                                {formatAmount(plan.total)}
-                                            </p>
-                                            <StatusBadge status={plan.status} />
-                                        </div>
-                                    </Link>
-                                ))
-                            ) : (
-                                <EmptyState message="Sin planes asociados a esta consulta." />
-                            )}
-                        </CardContent>
-                    </Card>
+                            </CardContent>
+                        </Card>
                     )}
 
                     {can.view_prescriptions && (
-                    <Card>
-                        <CardHeader>
-                            <div className="flex items-center justify-between gap-2">
-                                <div>
-                                    <CardTitle>Recetas</CardTitle>
-                                    <CardDescription>
-                                        Prescripciones emitidas en esta
-                                        atención.
-                                    </CardDescription>
-                                </div>
-                                {can.create_prescription && (
-                                    <Button size="sm" variant="outline" asChild>
-                                        <Link
-                                            href={`/recetas/crear?patient_id=${consultation.patient_id}&consultation_id=${consultation.id}`}
+                        <Card>
+                            <CardHeader>
+                                <div className="flex items-center justify-between gap-2">
+                                    <div>
+                                        <CardTitle>Recetas</CardTitle>
+                                        <CardDescription>
+                                            Prescripciones emitidas en esta
+                                            atención.
+                                        </CardDescription>
+                                    </div>
+                                    {can.create_prescription && (
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            asChild
                                         >
-                                            <Plus className="size-4" />
-                                            Nueva
-                                        </Link>
-                                    </Button>
-                                )}
-                            </div>
-                        </CardHeader>
-                        <CardContent className="space-y-2">
-                            {prescriptions.length ? (
-                                prescriptions.map((prescription) => (
-                                    <Link
-                                        key={prescription.id}
-                                        href={`/recetas/${prescription.id}`}
-                                        className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-accent"
-                                    >
-                                        <div>
-                                            <p className="font-medium">
-                                                {prescription.code ??
-                                                    `Receta #${prescription.id}`}
-                                            </p>
+                                            <Link
+                                                href={`/recetas/crear?patient_id=${consultation.patient_id}&consultation_id=${consultation.id}`}
+                                            >
+                                                <Plus className="size-4" />
+                                                Nueva
+                                            </Link>
+                                        </Button>
+                                    )}
+                                </div>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                {prescriptions.length ? (
+                                    prescriptions.map((prescription) => (
+                                        <Link
+                                            key={prescription.id}
+                                            href={`/recetas/${prescription.id}`}
+                                            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3 text-sm transition-colors hover:bg-accent"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {prescription.code ??
+                                                        `Receta #${prescription.id}`}
+                                                </p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {formatDateTime(
+                                                        prescription.issued_at,
+                                                    )}{' '}
+                                                    ·{' '}
+                                                    {prescription.doctor?.user
+                                                        ?.name ?? 'Sin doctor'}
+                                                </p>
+                                            </div>
                                             <p className="text-xs text-muted-foreground">
-                                                {formatDateTime(
-                                                    prescription.issued_at,
-                                                )}{' '}
-                                                ·{' '}
-                                                {prescription.doctor?.user
-                                                    ?.name ?? 'Sin doctor'}
+                                                {prescription.items_count ?? 0}{' '}
+                                                medicamentos
                                             </p>
-                                        </div>
-                                        <p className="text-xs text-muted-foreground">
-                                            {prescription.items_count ?? 0}{' '}
-                                            medicamentos
-                                        </p>
-                                    </Link>
-                                ))
-                            ) : (
-                                <EmptyState message="Sin recetas asociadas a esta consulta." />
-                            )}
-                        </CardContent>
-                    </Card>
+                                        </Link>
+                                    ))
+                                ) : (
+                                    <EmptyState message="Sin recetas asociadas a esta consulta." />
+                                )}
+                            </CardContent>
+                        </Card>
                     )}
                 </div>
 

@@ -7,6 +7,7 @@ import {
     Eye,
     LogIn,
     Package,
+    ScanLine,
     Stethoscope,
     TrendingUp,
     Users,
@@ -89,6 +90,14 @@ export default function Dashboard({ metrics, charts }: Props) {
             hint: 'Fichas clínicas activas',
             href: '/pacientes',
             visible: isAdmin || permissions.has('patients.view'),
+        },
+        {
+            label: 'Odontograma digital',
+            value: numbers.format(metrics.patients),
+            icon: ScanLine,
+            hint: 'Expediente clínico por paciente',
+            href: '/odontograma',
+            visible: isAdmin || permissions.has('odontogram.view'),
         },
         {
             label: 'Citas de hoy',

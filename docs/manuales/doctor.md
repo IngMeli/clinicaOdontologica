@@ -120,18 +120,34 @@ La consulta cerrada queda bloqueada y no se puede editar. El historial se conser
 
 El odontograma está dentro de la consulta. Permite registrar por pieza dental:
 
-- Superficie o zona.
-- Condición hallada.
+- Superficie o zona: oclusal, mesial, distal, vestibular o lingual.
+- Condición hallada (caries, obturación, corona, endodoncia, ausencia, sano, etc.).
 - Observaciones.
 
-Los registros son acumulativos por paciente y quedan asociados a la consulta y al usuario que los registró.
+### 8.1 Registrar hallazgos
 
-Buenas prácticas:
+1. Abra la consulta del paciente.
+2. En la tarjeta **Odontograma**, elija una condición en la paleta superior. Las condiciones más usadas están visibles y el resto en **Más condiciones…**.
+3. Haga clic en una o varias superficies de las piezas afectadas. Los cambios pendientes se marcan con un borde resaltado.
+4. Si necesita corregir, vuelva a hacer clic con la misma condición sobre la superficie o use **Descartar**.
+5. Escriba una nota opcional y pulse **Guardar nuevo registro de odontograma**.
 
-- Registre los hallazgos durante o inmediatamente después de la atención.
-- Use descripciones claras y consistentes.
-- Verifique la pieza dental antes de guardar.
-- Recuerde que al cerrar la consulta ya no podrá modificar el odontograma de esa atención.
+Cada guardado conserva el registro anterior y queda asociado a la consulta y al usuario que lo registró. La consulta cerrada queda bloqueada y no permite modificar el odontograma.
+
+### 8.2 Consultar e imprimir
+
+- La tarjeta muestra el estado más reciente por pieza y superficie, además del historial reciente.
+- Use **Imprimir historial** para generar el odontograma y el historial clínico del paciente.
+- La dentición temporal es opcional y se muestra con el botón **Mostrar dentición temporal**.
+
+### 8.3 Expediente y Odontograma Digital
+
+Ruta: **Odontograma digital** en el panel o desde la pestaña **Odontograma** de la ficha del paciente.
+
+- Permite seleccionar cualquier paciente y revisar su odontograma consolidado.
+- Muestra el historial acumulado con fecha, pieza, superficie, condición, notas y usuario que registró cada hallazgo.
+- El botón **Imprimir historial** genera una hoja A4 horizontal con los datos del paciente, el odontograma y el historial completo.
+- Esta vista es de consulta: los nuevos hallazgos se registran desde una consulta abierta del paciente.
 
 ## 9. Planes de tratamiento
 
@@ -143,9 +159,9 @@ Ruta: **Clínica → Planes de tratamiento** (`/planes-tratamiento`).
 2. Seleccione el paciente y escriba las notas o el objetivo del plan.
 3. Guarde el plan en estado **Borrador**.
 4. Abra el detalle y agregue los procedimientos:
-   - Tratamiento del catálogo.
-   - Pieza dental, si corresponde.
-   - Cantidad, precio y descuento.
+    - Tratamiento del catálogo.
+    - Pieza dental, si corresponde.
+    - Cantidad, precio y descuento.
 5. Revise el total.
 
 ### 9.2 Aprobar e iniciar
@@ -172,11 +188,11 @@ Ruta: **Clínica → Recetas** (`/recetas`).
 1. Pulse **Nueva receta**.
 2. Seleccione el paciente.
 3. Agregue los medicamentos:
-   - Nombre o presentación.
-   - Dosis.
-   - Frecuencia.
-   - Duración.
-   - Indicaciones.
+    - Nombre o presentación.
+    - Dosis.
+    - Frecuencia.
+    - Duración.
+    - Indicaciones.
 4. Guarde. El código se genera automáticamente.
 
 ### 10.2 Consultar e imprimir
@@ -199,13 +215,13 @@ En el menú de usuario:
 
 ## 13. Resolución de problemas
 
-| Situación | Qué hacer |
-| --- | --- |
-| No veo citas de otro doctor | La agenda del doctor solo muestra sus propias citas. |
-| No puedo crear una cita en un horario | Verifique su disponibilidad y que no tenga otra cita en ese horario. |
-| No puedo editar una consulta | La consulta ya está cerrada; el historial es inmutable. |
-| No puedo editar un plan | El plan ya fue aprobado, iniciado, completado o cancelado; solo se edita en borrador. |
-| No puedo agregar procedimientos | El plan no está en borrador. |
-| No aparece el botón de receta | Verifique que su rol tenga el permiso de emisión y que esté en la ficha o módulo correcto. |
-| No puedo marcar asistencia | La cita ya está atendida, cancelada o marcada como no asistió. |
-| El paciente no aparece en la agenda | Confirme que la cita esté en la semana consultada y asignada a su usuario. |
+| Situación                             | Qué hacer                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| No veo citas de otro doctor           | La agenda del doctor solo muestra sus propias citas.                                       |
+| No puedo crear una cita en un horario | Verifique su disponibilidad y que no tenga otra cita en ese horario.                       |
+| No puedo editar una consulta          | La consulta ya está cerrada; el historial es inmutable.                                    |
+| No puedo editar un plan               | El plan ya fue aprobado, iniciado, completado o cancelado; solo se edita en borrador.      |
+| No puedo agregar procedimientos       | El plan no está en borrador.                                                               |
+| No aparece el botón de receta         | Verifique que su rol tenga el permiso de emisión y que esté en la ficha o módulo correcto. |
+| No puedo marcar asistencia            | La cita ya está atendida, cancelada o marcada como no asistió.                             |
+| El paciente no aparece en la agenda   | Confirme que la cita esté en la semana consultada y asignada a su usuario.                 |

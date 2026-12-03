@@ -26,6 +26,7 @@ class MenuSeeder extends Seeder
                 'sort_order' => 20,
                 'children' => [
                     ['label' => 'Pacientes', 'icon' => 'users', 'route_name' => 'patients.index', 'permission_name' => Permissions::PATIENTS_VIEW],
+                    ['label' => 'Odontograma digital', 'icon' => 'scan-line', 'route_name' => 'odontogram.index', 'permission_name' => Permissions::ODONTOGRAM_VIEW],
                     ['label' => 'Agenda', 'icon' => 'calendar-days', 'route_name' => 'appointments.index', 'permission_name' => Permissions::APPOINTMENTS_VIEW],
                     ['label' => 'Consultas', 'icon' => 'clipboard-plus', 'route_name' => 'consultations.index', 'permission_name' => Permissions::CONSULTATIONS_VIEW],
                     ['label' => 'Planes de tratamiento', 'icon' => 'clipboard-list', 'route_name' => 'treatment-plans.index', 'permission_name' => Permissions::TREATMENT_PLANS_VIEW],

@@ -135,6 +135,18 @@ class ConsultationManagementTest extends TestCase
                 'condition' => 'sano',
             ])
             ->assertSessionHasErrors('consultation');
+
+        $this->actingAs($doctorUser)
+            ->post(route('consultations.odontogram.batch', $consultation), [
+                'entries' => [
+                    [
+                        'tooth' => 17,
+                        'surface' => 'oclusal',
+                        'condition' => 'sano',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors('consultation');
     }
 
     public function test_primary_teeth_and_extended_conditions_can_be_recorded(): void
@@ -158,6 +170,83 @@ class ConsultationManagementTest extends TestCase
 
         $this->assertSame(55, $entry->tooth);
         $this->assertSame('hipoplasia', $entry->condition);
+    }
+
+    public function test_doctor_can_record_multiple_odontogram_entries_in_one_batch(): void
+    {
+        $doctorUser = $this->userWithRole(RoleName::Doctor);
+        $doctor = Doctor::factory()->create(['user_id' => $doctorUser->id]);
+        $patient = Patient::factory()->create();
+        $consultation = Consultation::factory()->create([
+            'patient_id' => $patient->id,
+            'doctor_id' => $doctor->id,
+            'status' => ConsultationStatus::Abierta,
+        ]);
+
+        $this->actingAs($doctorUser)
+            ->post(route('consultations.odontogram.batch', $consultation), [
+                'notes' => 'Actualización de la arcada.',
+                'entries' => [
+                    [
+                        'tooth' => 16,
+                        'surface' => 'oclusal',
+                        'condition' => 'caries',
+                    ],
+                    [
+                        'tooth' => 21,
+                        'surface' => 'vestibular',
+                        'condition' => 'obturado',
+                    ],
+                    [
+                        'tooth' => 11,
+                        'surface' => 'mesial',
+                        'condition' => 'sano',
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('odontogram_entries', 3);
+        $this->assertDatabaseHas('odontogram_entries', [
+            'patient_id' => $patient->id,
+            'consultation_id' => $consultation->id,
+            'tooth' => 16,
+            'surface' => 'oclusal',
+            'condition' => 'caries',
+            'notes' => 'Actualización de la arcada.',
+            'recorded_by' => $doctorUser->id,
+        ]);
+        $this->assertDatabaseHas('odontogram_entries', [
+            'tooth' => 21,
+            'surface' => 'vestibular',
+            'condition' => 'obturado',
+        ]);
+    }
+
+    public function test_doctor_can_print_the_odontogram_history(): void
+    {
+        $doctorUser = $this->userWithRole(RoleName::Doctor);
+        $doctor = Doctor::factory()->create(['user_id' => $doctorUser->id]);
+        $consultation = Consultation::factory()->create([
+            'doctor_id' => $doctor->id,
+            'status' => ConsultationStatus::Abierta,
+        ]);
+
+        OdontogramEntry::factory()->create([
+            'patient_id' => $consultation->patient_id,
+            'consultation_id' => $consultation->id,
+            'tooth' => 16,
+            'surface' => 'oclusal',
+            'condition' => 'caries',
+        ]);
+
+        $this->actingAs($doctorUser)
+            ->get(route('consultations.odontogram.print', $consultation))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('consultations/print-odontogram')
+                ->has('odontogram', 1)
+                ->has('odontogramHistory', 1));
     }
 
     public function test_secretary_can_read_consultations_but_not_modify_them_or_see_the_odontogram(): void
@@ -192,6 +281,22 @@ class ConsultationManagementTest extends TestCase
                 'tooth' => 16,
                 'condition' => 'caries',
             ])
+            ->assertForbidden();
+
+        $this->actingAs($secretary)
+            ->post(route('consultations.odontogram.batch', $consultation), [
+                'entries' => [
+                    [
+                        'tooth' => 16,
+                        'surface' => 'oclusal',
+                        'condition' => 'caries',
+                    ],
+                ],
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($secretary)
+            ->get(route('consultations.odontogram.print', $consultation))
             ->assertForbidden();
 
         $this->actingAs($secretary)

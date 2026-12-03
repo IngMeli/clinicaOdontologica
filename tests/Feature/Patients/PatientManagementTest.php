@@ -3,6 +3,7 @@
 namespace Tests\Feature\Patients;
 
 use App\Enums\RoleName;
+use App\Models\OdontogramEntry;
 use App\Models\Patient;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -169,6 +170,59 @@ class PatientManagementTest extends TestCase
 
         $this->actingAs($patientUser)
             ->get(route('patients.index'))
+            ->assertForbidden();
+    }
+
+    public function test_doctor_can_open_the_digital_odontogram_record_and_print_it(): void
+    {
+        $doctor = $this->userWithRole(RoleName::Doctor);
+        $patient = Patient::factory()->create();
+
+        OdontogramEntry::factory()->create([
+            'patient_id' => $patient->id,
+            'tooth' => 16,
+            'surface' => 'oclusal',
+            'condition' => 'caries',
+        ]);
+
+        $this->actingAs($doctor)
+            ->get(route('patients.odontogram.index', $patient))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('patients/odontogram')
+                ->where('patient.id', $patient->id)
+                ->has('patients', 1)
+                ->has('odontogram', 1)
+                ->has('odontogramHistory', 1));
+
+        $this->actingAs($doctor)
+            ->get(route('odontogram.index'))
+            ->assertRedirect(route('patients.odontogram.index', $patient));
+
+        $this->actingAs($doctor)
+            ->get(route('patients.odontogram.print', $patient))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('patients/print-odontogram')
+                ->has('odontogram', 1)
+                ->has('odontogramHistory', 1));
+    }
+
+    public function test_secretary_cannot_open_the_digital_odontogram_record(): void
+    {
+        $secretary = $this->userWithRole(RoleName::Secretaria);
+        $patient = Patient::factory()->create();
+
+        $this->actingAs($secretary)
+            ->get(route('patients.odontogram.index', $patient))
+            ->assertForbidden();
+
+        $this->actingAs($secretary)
+            ->get(route('patients.odontogram.print', $patient))
+            ->assertForbidden();
+
+        $this->actingAs($secretary)
+            ->get(route('odontogram.index'))
             ->assertForbidden();
     }
 

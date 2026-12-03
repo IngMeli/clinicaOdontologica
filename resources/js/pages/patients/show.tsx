@@ -39,6 +39,7 @@ import {
     statusLabel,
 } from '@/lib/format';
 import { activate, deactivate, edit, index } from '@/routes/patients';
+import { index as patientOdontogram } from '@/routes/patients/odontogram';
 import type { OdontogramEntry, Patient } from '@/types';
 
 type Props = {
@@ -474,6 +475,19 @@ export default function PatientShow({
 
                         {tab === 'odontograma' && can.view_odontogram && (
                             <div className="space-y-4">
+                                <div className="flex justify-end">
+                                    <Button variant="outline" asChild>
+                                        <Link
+                                            href={
+                                                patientOdontogram(patient.id)
+                                                    .url
+                                            }
+                                        >
+                                            <ScanLine className="size-4" />
+                                            Abrir expediente odontológico
+                                        </Link>
+                                    </Button>
+                                </div>
                                 <OdontogramChart entries={odontogram} />
 
                                 {odontogramHistory.length > 0 && (

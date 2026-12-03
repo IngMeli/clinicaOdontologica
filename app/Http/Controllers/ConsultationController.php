@@ -5,10 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\ConsultationStatus;
 use App\Enums\OdontogramCondition;
 use App\Http\Requests\Consultations\UpdateConsultationRequest;
+use App\Http\Requests\Odontogram\StoreOdontogramBatchRequest;
 use App\Http\Requests\Odontogram\StoreOdontogramEntryRequest;
 use App\Models\Consultation;
 use App\Models\Doctor;
-use App\Models\OdontogramEntry;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\OdontogramService;
@@ -240,16 +240,7 @@ class ConsultationController extends Controller
 
         $data = $request->validated();
 
-        $entry = OdontogramEntry::query()->create([
-            'patient_id' => $consultation->patient_id,
-            'consultation_id' => $consultation->id,
-            'tooth' => $data['tooth'],
-            'surface' => $data['surface'] ?? null,
-            'condition' => $data['condition'],
-            'notes' => $data['notes'] ?? null,
-            'recorded_by' => $request->user()?->id,
-            'recorded_at' => now(),
-        ]);
+        $entry = $this->odontogram->record($consultation, $data, $request->user());
 
         $this->audit->log('Odontograma actualizado', $entry, [
             'consultation_id' => $consultation->id,
@@ -264,6 +255,61 @@ class ConsultationController extends Controller
         ]);
 
         return back();
+    }
+
+    public function storeOdontogramBatch(
+        StoreOdontogramBatchRequest $request,
+        Consultation $consultation,
+    ): RedirectResponse {
+        if ($consultation->isClosed()) {
+            throw ValidationException::withMessages([
+                'consultation' => 'No puedes modificar el odontograma de una consulta cerrada.',
+            ]);
+        }
+
+        $data = $request->validated();
+
+        $entries = $this->odontogram->recordMany(
+            $consultation,
+            $data['entries'],
+            $request->user(),
+            $data['notes'] ?? null,
+        );
+
+        foreach ($entries as $entry) {
+            $this->audit->log('Odontograma actualizado', $entry, [
+                'consultation_id' => $consultation->id,
+                'tooth' => $entry->tooth,
+                'surface' => $entry->surface,
+                'condition' => $entry->condition,
+            ]);
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $entries->count() === 1
+                ? 'Hallazgo registrado en el odontograma.'
+                : $entries->count().' hallazgos registrados en el odontograma.',
+        ]);
+
+        return back();
+    }
+
+    public function printOdontogram(Consultation $consultation): Response
+    {
+        Gate::authorize('view', $consultation);
+
+        $consultation->load([
+            'patient',
+            'doctor.user',
+            'doctor.specialty',
+        ]);
+
+        return Inertia::render('consultations/print-odontogram', [
+            'consultation' => $consultation,
+            'odontogram' => $this->odontogram->latest($consultation->patient),
+            'odontogramHistory' => $this->odontogram->history($consultation->patient),
+        ]);
     }
 
     private function doctorIdFor(User $user): ?int

@@ -197,6 +197,62 @@ class PatientController extends Controller
         ]);
     }
 
+    public function odontogramIndex(): Response|RedirectResponse
+    {
+        $patient = Patient::query()
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->first();
+
+        if ($patient === null) {
+            return redirect()
+                ->route('patients.index')
+                ->with('error', 'Registra un paciente para abrir el expediente odontológico.');
+        }
+
+        return redirect()->route('patients.odontogram.index', $patient);
+    }
+
+    public function printOdontogram(Patient $patient): Response
+    {
+        Gate::authorize('view', $patient);
+
+        return Inertia::render('patients/print-odontogram', [
+            'patient' => $patient,
+            'odontogram' => $this->odontogram->latest($patient),
+            'odontogramHistory' => $this->odontogram->history($patient),
+        ]);
+    }
+
+    public function odontogram(Patient $patient): Response
+    {
+        Gate::authorize('view', $patient);
+
+        return Inertia::render('patients/odontogram', [
+            'patient' => $patient,
+            'patients' => $this->patientOptions(),
+            'odontogram' => $this->odontogram->latest($patient),
+            'odontogramHistory' => $this->odontogram->history($patient),
+        ]);
+    }
+
+    /**
+     * @return array<int, array{id: int, code: string, name: string}>
+     */
+    private function patientOptions(): array
+    {
+        return Patient::query()
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->get(['id', 'code', 'first_name', 'last_name'])
+            ->map(fn (Patient $patient): array => [
+                'id' => $patient->id,
+                'code' => $patient->code,
+                'name' => $patient->full_name,
+            ])
+            ->all();
+    }
+
     public function edit(Patient $patient): Response
     {
         Gate::authorize('update', $patient);

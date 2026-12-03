@@ -33,6 +33,9 @@ Route::get('/', function () {
 
 Route::middleware(['auth'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+    Route::get('odontograma', [PatientController::class, 'odontogramIndex'])
+        ->middleware(['permission:'.Permissions::PATIENTS_VIEW, 'permission:'.Permissions::ODONTOGRAM_VIEW])
+        ->name('odontogram.index');
 
     Route::prefix('pacientes')->name('patients.')->group(function () {
         Route::get('/', [PatientController::class, 'index'])
@@ -47,6 +50,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('{patient}', [PatientController::class, 'show'])
             ->middleware('permission:'.Permissions::PATIENTS_VIEW)
             ->name('show');
+        Route::get('{patient}/odontograma', [PatientController::class, 'odontogram'])
+            ->middleware(['permission:'.Permissions::PATIENTS_VIEW, 'permission:'.Permissions::ODONTOGRAM_VIEW])
+            ->name('odontogram.index');
+        Route::get('{patient}/odontograma/imprimir', [PatientController::class, 'printOdontogram'])
+            ->middleware(['permission:'.Permissions::PATIENTS_VIEW, 'permission:'.Permissions::ODONTOGRAM_VIEW])
+            ->name('odontogram.print');
         Route::get('{patient}/editar', [PatientController::class, 'edit'])
             ->middleware('permission:'.Permissions::PATIENTS_UPDATE)
             ->name('edit');
@@ -116,6 +125,12 @@ Route::middleware(['auth'])->group(function () {
         Route::post('{consultation}/odontograma', [ConsultationController::class, 'storeOdontogram'])
             ->middleware('permission:'.Permissions::ODONTOGRAM_MANAGE)
             ->name('odontogram.store');
+        Route::post('{consultation}/odontograma/lote', [ConsultationController::class, 'storeOdontogramBatch'])
+            ->middleware('permission:'.Permissions::ODONTOGRAM_MANAGE)
+            ->name('odontogram.batch');
+        Route::get('{consultation}/odontograma/imprimir', [ConsultationController::class, 'printOdontogram'])
+            ->middleware('permission:'.Permissions::ODONTOGRAM_VIEW)
+            ->name('odontogram.print');
     });
 
     Route::prefix('planes-tratamiento')->name('treatment-plans.')->group(function () {
