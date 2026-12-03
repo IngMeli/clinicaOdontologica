@@ -32,6 +32,7 @@ type Props = {
     schedules: DoctorSchedule[];
     weekdays: Option[];
     canManage: boolean;
+    canManageUsers: boolean;
 };
 
 type SpecialtyFormData = {
@@ -68,6 +69,7 @@ export default function AdminSpecialtiesIndex({
     schedules,
     weekdays,
     canManage,
+    canManageUsers,
 }: Props) {
     return (
         <>
@@ -117,9 +119,11 @@ export default function AdminSpecialtiesIndex({
                                     <th className="py-2 pr-3">Especialidad</th>
                                     <th className="py-2 pr-3">Matrícula</th>
                                     <th className="py-2 pr-3">Estado</th>
-                                    <th className="py-2 text-right">
-                                        Acciones
-                                    </th>
+                                    {canManageUsers && (
+                                        <th className="py-2 text-right">
+                                            Acciones
+                                        </th>
+                                    )}
                                 </tr>
                             </thead>
                             <tbody>
@@ -147,26 +151,28 @@ export default function AdminSpecialtiesIndex({
                                                 }
                                             />
                                         </td>
-                                        <td className="py-2 text-right">
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                asChild
-                                            >
-                                                <Link
-                                                    href={`/admin/usuarios/${doctor.user_id}/editar`}
+                                        {canManageUsers && (
+                                            <td className="py-2 text-right">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    asChild
                                                 >
-                                                    <Pencil className="size-4" />
-                                                    Editar usuario
-                                                </Link>
-                                            </Button>
-                                        </td>
+                                                    <Link
+                                                        href={`/admin/usuarios/${doctor.user_id}/editar`}
+                                                    >
+                                                        <Pencil className="size-4" />
+                                                        Editar usuario
+                                                    </Link>
+                                                </Button>
+                                            </td>
+                                        )}
                                     </tr>
                                 ))}
                                 {doctors.length === 0 && (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={canManageUsers ? 5 : 4}
                                             className="py-6 text-center text-muted-foreground"
                                         >
                                             No hay doctores registrados.

@@ -73,7 +73,8 @@ class AdministrationTest extends TestCase
                 ->has('doctors')
                 ->has('schedules')
                 ->has('weekdays')
-                ->where('canManage', true));
+                ->where('canManage', true)
+                ->where('canManageUsers', true));
     }
 
     public function test_manager_cannot_manage_roles_and_permissions(): void
@@ -321,7 +322,11 @@ class AdministrationTest extends TestCase
 
         $this->actingAs($doctor)
             ->get(route('admin.specialties.index'))
-            ->assertOk();
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('admin/specialties/index')
+                ->where('canManage', false)
+                ->where('canManageUsers', false));
 
         $this->actingAs($doctor)
             ->post(route('admin.specialties.store'), [

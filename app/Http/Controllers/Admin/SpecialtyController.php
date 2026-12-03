@@ -39,6 +39,7 @@ class SpecialtyController extends Controller
                 ->get(),
             'weekdays' => $this->weekdays(),
             'canManage' => request()->user()?->can(Permissions::SPECIALTIES_MANAGE) ?? false,
+            'canManageUsers' => request()->user()?->can(Permissions::USERS_MANAGE) ?? false,
         ]);
     }
 
